@@ -1,0 +1,70 @@
+{
+  "name": "YouTube & Shorts Transcript to Clean AI Prompt Payload",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "youtube-transcript-summary",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook (POST videoUrl)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/furry_mead~youtube-transcript-extractor/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"videoUrls\": [\"{{ $json.body.videoUrl || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }}\"],\n  \"preferredLanguage\": \"en\",\n  \"fallbackToAnyLanguage\": true,\n  \"includeSegments\": false\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "extract-transcript",
+      "name": "Extract YouTube Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst text = item.fullText || '';\nreturn [{ json: { videoId: item.videoId, title: item.title, channelName: item.channelName, language: item.language, wordCount: text.split(/\\s+/).filter(Boolean).length, llmPrompt: `Summarize the key takeaways and action items from \"${item.title}\":\\n\\n${text.slice(0, 12000)}` } }];"
+      },
+      "id": "prepare-llm-prompt",
+      "name": "Prepare LLM Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (POST videoUrl)": {
+      "main": [[{ "node": "Extract YouTube Transcript", "type": "main", "index": 0 }]]
+    },
+    "Extract YouTube Transcript": {
+      "main": [[{ "node": "Prepare LLM Prompt", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "google-ads-transparency": {
+      "url": "https://furry-mead--google-ads-transparency-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "youtube-transcript": {
+      "url": "https://furry-mead--youtube-transcript-extractor.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "apple-app-store-reviews": {
+      "url": "https://furry-mead--apple-app-store-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "google-news-monitor": {
+      "url": "https://furry-mead--google-news-rss-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "shopify-store-products": {
+      "url": "https://furry-mead--shopify-store-products-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}
