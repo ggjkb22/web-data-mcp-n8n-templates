@@ -10,6 +10,13 @@ Production-ready **Remote Streamable HTTP MCP Servers (`/mcp`)** and **copy-past
 
 All servers speak standard **Streamable HTTP MCP** over HTTPS and accept your personal Apify API token via `Authorization: Bearer <APIFY_TOKEN>` (works on Apify's Free tier — includes $5/month free platform credit).
 
+**Option A — Single Unified Endpoint (all 5 tools in one URL):**
+```text
+https://mcp.apify.com/?tools=furry_mead/google-ads-transparency-scraper,furry_mead/youtube-transcript-extractor,furry_mead/apple-app-store-scraper,furry_mead/google-news-rss-scraper,furry_mead/shopify-store-products-scraper
+```
+
+**Option B — Direct Per-Tool Standby `/mcp` Endpoints:**
+
 | Server | Primary Use Cases | Remote MCP Endpoint | Pricing (Free Tier) | Apify Store |
 |---|---|---|---|---|
 | **Google Ads Transparency Center** | Competitor Search, Display & YouTube ad creatives, ad copy, landing pages | `https://furry-mead--google-ads-transparency-scraper.apify.actor/mcp` | `$2.00 / 1k` ads | [Open Actor](https://apify.com/furry_mead/google-ads-transparency-scraper) |
