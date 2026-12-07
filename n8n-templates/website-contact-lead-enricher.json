@@ -1,0 +1,70 @@
+{
+  "name": "B2B Company Domain Contact, Email & Tech Stack Enricher",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "enrich-company-domains",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-domains",
+      "name": "Webhook (POST urls)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/furry_mead~website-contact-email-scraper/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"urls\": {{ JSON.stringify($json.body?.urls || ['https://apify.com', 'https://www.shopify.com']) }},\n  \"maxPagesPerDomain\": 3\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "enrich-domains",
+      "name": "Extract Emails, Socials & Tech Stack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map(i => i.json).map(d => ({\n  domain: d.domain,\n  companyName: d.companyName || d.title,\n  primaryEmail: d.primaryEmail,\n  allEmails: d.emails || [],\n  linkedin: d.linkedin,\n  twitterX: d.twitterX,\n  techStack: d.techStack || [],\n  hasContactForm: d.hasContactForm\n}));\nreturn [{ json: { count: leads.length, leads } }];"
+      },
+      "id": "normalize-crm-leads",
+      "name": "Format CRM Lead Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (POST urls)": {
+      "main": [[{ "node": "Extract Emails, Socials & Tech Stack", "type": "main", "index": 0 }]]
+    },
+    "Extract Emails, Socials & Tech Stack": {
+      "main": [[{ "node": "Format CRM Lead Payload", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

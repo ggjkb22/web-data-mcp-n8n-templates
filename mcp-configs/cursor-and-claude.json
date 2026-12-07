@@ -1,31 +1,64 @@
 {
   "mcpServers": {
     "google-ads-transparency": {
+      "type": "streamable-http",
       "url": "https://furry-mead--google-ads-transparency-scraper.apify.actor/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
       }
     },
     "youtube-transcript": {
+      "type": "streamable-http",
       "url": "https://furry-mead--youtube-transcript-extractor.apify.actor/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
       }
     },
     "apple-app-store-reviews": {
+      "type": "streamable-http",
       "url": "https://furry-mead--apple-app-store-scraper.apify.actor/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
       }
     },
+    "google-play-store-reviews": {
+      "type": "streamable-http",
+      "url": "https://furry-mead--google-play-store-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
     "google-news-monitor": {
+      "type": "streamable-http",
       "url": "https://furry-mead--google-news-rss-scraper.apify.actor/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
       }
     },
     "shopify-store-products": {
+      "type": "streamable-http",
       "url": "https://furry-mead--shopify-store-products-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "website-contact-emails": {
+      "type": "streamable-http",
+      "url": "https://furry-mead--website-contact-email-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "youtube-search-comments": {
+      "type": "streamable-http",
+      "url": "https://furry-mead--youtube-search-comments-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "google-autocomplete-keywords": {
+      "type": "streamable-http",
+      "url": "https://furry-mead--google-autocomplete-scraper.apify.actor/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
       }

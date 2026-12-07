@@ -33,7 +33,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"videoUrls\": [\"{{ $json.body.videoUrl || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }}\"],\n  \"preferredLanguage\": \"en\",\n  \"fallbackToAnyLanguage\": true,\n  \"includeSegments\": false\n}",
+        "jsonBody": "={\n  \"videoUrls\": [\"{{ $json.body.videoUrl || 'https://www.youtube.com/watch?v=jNQXAC9IVRw' }}\"],\n  \"preferredLanguage\": \"en\",\n  \"fallbackToAnyLanguage\": true,\n  \"includeSegments\": false\n}",
         "options": {
           "timeout": 120000
         }
@@ -46,7 +46,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst text = item.fullText || '';\nreturn [{ json: { videoId: item.videoId, title: item.title, channelName: item.channelName, language: item.language, wordCount: text.split(/\\s+/).filter(Boolean).length, llmPrompt: `Summarize the key takeaways and action items from \"${item.title}\":\\n\\n${text.slice(0, 12000)}` } }];"
+        "jsCode": "const item = $input.first().json;\nconst text = item.fullText || '';\nreturn [{ json: { videoId: item.videoId, title: item.title, channelName: item.channelName, languageCode: item.languageCode, wordCount: item.wordCount || text.split(/\\s+/).filter(Boolean).length, llmPrompt: `Summarize the key takeaways and action items from \"${item.title}\":\\n\\n${text.slice(0, 12000)}` } }];"
       },
       "id": "prepare-llm-prompt",
       "name": "Prepare LLM Prompt",
