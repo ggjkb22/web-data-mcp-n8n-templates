@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.ggjkb22/web-data-mcp-server",
+  "description": "9 pure-HTTP web data extraction MCP tools: Google Ads Transparency, YouTube transcripts & comments, App Store & Google Play reviews NLP, Google News, Shopify catalogs, B2B website contacts, and Google Autocomplete SEO keywords.",
+  "status": "active",
+  "repository": {
+    "url": "https://github.com/ggjkb22/web-data-mcp-n8n-templates",
+    "source": "github"
+  },
+  "version_detail": {
+    "version": "1.1.0"
+  },
+  "remotes": [
+    {
+      "transport_type": "streamable-http",
+      "url": "https://mcp.apify.com/?tools=furry_mead/google-ads-transparency-scraper,furry_mead/youtube-transcript-extractor,furry_mead/apple-app-store-scraper,furry_mead/google-play-store-scraper,furry_mead/google-news-rss-scraper,furry_mead/shopify-store-products-scraper,furry_mead/website-contact-email-scraper,furry_mead/youtube-search-comments-scraper,furry_mead/google-autocomplete-scraper"
+    }
+  ]
+}

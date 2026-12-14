@@ -1,0 +1,70 @@
+{
+  "name": "Google & YouTube Autocomplete SEO Keyword Clusterer ($0.25/1k)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "seo-keyword-cluster",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-seeds",
+      "name": "Webhook (POST seedKeywords)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/furry_mead~google-autocomplete-scraper/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"seedKeywords\": {{ JSON.stringify($json.body?.seedKeywords || ['ai agent', 'n8n automation']) }},\n  \"source\": \"web\",\n  \"expansionMode\": \"QUESTIONS\",\n  \"country\": \"US\",\n  \"language\": \"en\",\n  \"maxSuggestionsPerSeed\": 50\n}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "expand-autocomplete",
+      "name": "Expand Long-Tail Keywords",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst grouped = {};\nfor (const r of rows) {\n  const mod = r.modifier || 'direct';\n  if (!grouped[mod]) grouped[mod] = [];\n  grouped[mod].push(r.suggestion);\n}\nreturn [{ json: { totalKeywords: rows.length, clusters: grouped } }];"
+      },
+      "id": "cluster-by-modifier",
+      "name": "Group by Buyer Intent Modifier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (POST seedKeywords)": {
+      "main": [[{ "node": "Expand Long-Tail Keywords", "type": "main", "index": 0 }]]
+    },
+    "Expand Long-Tail Keywords": {
+      "main": [[{ "node": "Group by Buyer Intent Modifier", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "name": "Shopify Competitor Price Drop & Restock Monitor ($0.50/1k)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "schedule-daily",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/furry_mead~shopify-store-products-scraper/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\"https://www.allbirds.com\"],\n  \"maxProductsPerStore\": 30,\n  \"onlyInStock\": false\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "fetch-shopify-catalog",
+      "name": "Fetch Shopify Catalog & Stock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = $input.all().map(i => i.json);\nconst discounted = products.filter(p => (p.maxDiscountPercent || 0) > 0);\nconst outOfStock = products.filter(p => p.inStock === false);\nreturn [{ json: {\n  totalTracked: products.length,\n  discountedCount: discounted.length,\n  outOfStockCount: outOfStock.length,\n  topDeals: discounted.slice(0, 10).map(p => ({\n    title: p.title,\n    minPrice: p.minPrice,\n    compareAtPrice: p.compareAtPrice,\n    discountPct: p.maxDiscountPercent,\n    url: p.productUrl\n  }))\n} }];"
+      },
+      "id": "summarize-deals",
+      "name": "Summarize Discounts & Stockouts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [[{ "node": "Fetch Shopify Catalog & Stock", "type": "main", "index": 0 }]]
+    },
+    "Fetch Shopify Catalog & Stock": {
+      "main": [[{ "node": "Summarize Discounts & Stockouts", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
