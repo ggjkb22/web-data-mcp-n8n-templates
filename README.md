@@ -1,5 +1,7 @@
 # DataForge Labs — Web Data MCP Server & Free n8n Templates
 
+[![ggjkb22/web-data-mcp-n8n-templates MCP server](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates/badges/score.svg)](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates)
+
 Open-source **Model Context Protocol (MCP) Server** (`stdio` + `Docker` + hosted **Streamable HTTP `/mcp`**) and **6 copy-paste n8n workflow templates** for competitive ad intelligence, YouTube transcripts & comments, iOS/Android review pain-point NLP, Google News & SEO long-tail keyword expansion, Shopify catalog price tracking, and B2B website contact enrichment — powered by pure-HTTP, Pay-Per-Event (PPE) Apify Actors by **DataForge Labs** ([`apify.com/furry_mead`](https://apify.com/furry_mead)).
 
 > **Zero wasted spend:** Every tool validates extracted data before charging (`Pay-Per-Event`). Empty pages, non-Shopify domains, dead links, or captionless videos incur **$0 result-event charges**. Works out of the box with Apify's free `$5/month` credit tier.
@@ -118,6 +120,15 @@ curl -X POST \
     "maxSuggestionsPerSeed": 30
   }'
 ```
+
+---
+
+## Glama MCP Registry & Online Inspector
+
+View this server on the [Glama MCP Server Registry](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates) where you can:
+
+- Browse all 9 exposed MCP tools, 2 workflow prompts, and resource catalog, and check the automated quality & security score.
+- Test the server directly in your browser before installing using [Glama MCP Inspector](https://glama.ai/mcp/inspector).
 
 ---
 
