@@ -1,28 +1,30 @@
 # DataForge Labs — Web Data MCP Server & Free n8n Templates
 
+[![CI](https://github.com/ggjkb22/web-data-mcp-n8n-templates/actions/workflows/ci.yml/badge.svg)](https://github.com/ggjkb22/web-data-mcp-n8n-templates/actions/workflows/ci.yml)
 [![ggjkb22/web-data-mcp-n8n-templates MCP server](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates/badges/score.svg)](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates)
 
-Open-source **Model Context Protocol (MCP) Server** (`stdio` + `Docker` + hosted **Streamable HTTP `/mcp`**) and **6 copy-paste n8n workflow templates** for competitive ad intelligence, YouTube transcripts & comments, iOS/Android review pain-point NLP, Google News & SEO long-tail keyword expansion, Shopify catalog price tracking, and B2B website contact enrichment — powered by pure-HTTP, Pay-Per-Event (PPE) Apify Actors by **DataForge Labs** ([`apify.com/furry_mead`](https://apify.com/furry_mead)).
+Open-source **Model Context Protocol (MCP) Server** (`stdio` + `Docker` + hosted **Streamable HTTP `/mcp`**) exposing **10 fast pure-HTTP web data tools** (including a **zero-credential, SSRF-hardened `extract_webpage_markdown` tool** that works immediately without any API key) and **6 copy-paste n8n workflow templates** for competitive ad intelligence, YouTube transcripts & comments, iOS/Android review pain-point NLP, Google News & SEO long-tail keyword expansion, Shopify catalog price tracking, and B2B website contact enrichment — powered by **DataForge Labs** ([`apify.com/furry_mead`](https://apify.com/furry_mead)).
 
-> **Zero wasted spend:** Every tool validates extracted data before charging (`Pay-Per-Event`). Empty pages, non-Shopify domains, dead links, or captionless videos incur **$0 result-event charges**. Works out of the box with Apify's free `$5/month` credit tier.
+> **Zero-credential instant try + zero wasted spend:** `extract_webpage_markdown` runs locally with **no `APIFY_TOKEN` required**. All 9 cloud-scale Apify Actor tools validate extracted data before charging (`Pay-Per-Event`) so empty pages, non-Shopify domains, dead links, or captionless videos incur **$0 result-event charges** — and work out of the box with Apify's free `$5/month` credit tier.
 
 ---
 
-## Available Web Data Tools (9 Live & Public Tools)
+## Available Web Data Tools (10 Live Tools)
 
-| MCP Tool | Primary Use Cases | Remote `/mcp` Endpoint | Pricing (Free / Gold) | Apify Store |
-|---|---|---|---|---|
-| `expand_google_autocomplete_keywords` | Real-time Google Web, YouTube, News & Shopping long-tail keywords (`QUESTIONS` & `A–Z`) | `https://furry-mead--google-autocomplete-scraper.apify.actor/mcp` | **`$0.25 / 1k`** (`$0.18` Gold) | [Open Actor](https://apify.com/furry_mead/google-autocomplete-scraper) |
-| `search_google_news` | Brand, ticker & keyword alerts across `1h / 1d / 7d / 30d` windows (50+ countries, deduped) | `https://furry-mead--google-news-rss-scraper.apify.actor/mcp` | **`$0.40 / 1k`** (`$0.28` Gold) | [Open Actor](https://apify.com/furry_mead/google-news-rss-scraper) |
-| `scrape_shopify_store_products` | Full Shopify product catalogs, SKU variants, min/max price, discount % & live stock status | `https://furry-mead--shopify-store-products-scraper.apify.actor/mcp` | **`$0.50 / 1k`** (`$0.35` Gold) | [Open Actor](https://apify.com/furry_mead/shopify-store-products-scraper) |
-| `extract_website_contacts` | Verified business emails (Cloudflare `data-cfemail` decoded), phones, LinkedIn/X & 33+ tech signals | `https://furry-mead--website-contact-email-scraper.apify.actor/mcp` | **`$0.80 / 1k`** (`$0.56` Gold) | [Open Actor](https://apify.com/furry_mead/website-contact-email-scraper) |
-| `search_app_store_and_reviews` | iOS app metadata + 1–5 star reviews with **sentiment & 10 pain-point NLP tags** | `https://furry-mead--apple-app-store-scraper.apify.actor/mcp` | `$0.50 / 1k` reviews | [Open Actor](https://apify.com/furry_mead/apple-app-store-scraper) |
-| `scrape_google_play_and_reviews` | Android app metadata, installs & paginated reviews with **sentiment & 10 pain-point NLP tags** | `https://furry-mead--google-play-store-scraper.apify.actor/mcp` | `$0.50 / 1k` reviews | [Open Actor](https://apify.com/furry_mead/google-play-store-scraper) |
-| `search_google_ads_by_domain` | Competitor Search, Display & YouTube ad creatives, ad copy & landing pages | `https://furry-mead--google-ads-transparency-scraper.apify.actor/mcp` | `$2.00 / 1k` ads | [Open Actor](https://apify.com/furry_mead/google-ads-transparency-scraper) |
-| `extract_youtube_transcript` | Clean multilingual spoken transcripts + timestamps (`<15 KB/video`) for RAG & AI summaries | `https://furry-mead--youtube-transcript-extractor.apify.actor/mcp` | `$2.50 / 1k` videos | [Open Actor](https://apify.com/furry_mead/youtube-transcript-extractor) |
-| `search_youtube_and_comments` | Keyword video discovery + paginated viewer comments, likes & reply counts (no API key) | `https://furry-mead--youtube-search-comments-scraper.apify.actor/mcp` | `$1.50 / 1k` videos · `$0.50 / 1k` comments | [Open Actor](https://apify.com/furry_mead/youtube-search-comments-scraper) |
+| MCP Tool | Auth | Primary Use Cases | Remote `/mcp` Endpoint | Pricing (Free / Gold) | Apify Store |
+|---|---|---|---|---|---|
+| **`extract_webpage_markdown`** | **None (Zero-Token)** | Fetch any public URL into clean RAG-ready Markdown (SSRF-hardened, code-block preserving) | Local `stdio` / Docker | **Free (local pure-HTTP)** | — |
+| `expand_google_autocomplete_keywords` | `APIFY_TOKEN` | Real-time Google Web, YouTube, News & Shopping long-tail keywords (`QUESTIONS` & `A–Z`) | `https://furry-mead--google-autocomplete-scraper.apify.actor/mcp` | **`$0.25 / 1k`** (`$0.18` Gold) | [Open Actor](https://apify.com/furry_mead/google-autocomplete-scraper) |
+| `search_google_news` | `APIFY_TOKEN` | Brand, ticker & keyword alerts across `1h / 1d / 7d / 30d` windows (50+ countries, deduped) | `https://furry-mead--google-news-rss-scraper.apify.actor/mcp` | **`$0.40 / 1k`** (`$0.28` Gold) | [Open Actor](https://apify.com/furry_mead/google-news-rss-scraper) |
+| `scrape_shopify_store_products` | `APIFY_TOKEN` | Full Shopify product catalogs, SKU variants, min/max price, discount % & live stock status | `https://furry-mead--shopify-store-products-scraper.apify.actor/mcp` | **`$0.50 / 1k`** (`$0.35` Gold) | [Open Actor](https://apify.com/furry_mead/shopify-store-products-scraper) |
+| `extract_website_contacts` | `APIFY_TOKEN` | Verified business emails (Cloudflare `data-cfemail` decoded), phones, LinkedIn/X & 33+ tech signals | `https://furry-mead--website-contact-email-scraper.apify.actor/mcp` | **`$0.80 / 1k`** (`$0.56` Gold) | [Open Actor](https://apify.com/furry_mead/website-contact-email-scraper) |
+| `search_app_store_and_reviews` | `APIFY_TOKEN` | iOS app metadata + 1–5 star reviews with **sentiment & 10 pain-point NLP tags** | `https://furry-mead--apple-app-store-scraper.apify.actor/mcp` | `$0.50 / 1k` reviews | [Open Actor](https://apify.com/furry_mead/apple-app-store-scraper) |
+| `scrape_google_play_and_reviews` | `APIFY_TOKEN` | Android app metadata, installs & paginated reviews with **sentiment & 10 pain-point NLP tags** | `https://furry-mead--google-play-store-scraper.apify.actor/mcp` | `$0.50 / 1k` reviews | [Open Actor](https://apify.com/furry_mead/google-play-store-scraper) |
+| `search_google_ads_by_domain` | `APIFY_TOKEN` | Competitor Search, Display & YouTube ad creatives, ad copy, advertiser IDs & landing pages | `https://furry-mead--google-ads-transparency-scraper.apify.actor/mcp` | `$2.00 / 1k` ads | [Open Actor](https://apify.com/furry_mead/google-ads-transparency-scraper) |
+| `extract_youtube_transcript` | `APIFY_TOKEN` | Clean multilingual spoken transcripts + timestamps (`<15 KB/video`) for RAG & AI summaries | `https://furry-mead--youtube-transcript-extractor.apify.actor/mcp` | `$2.50 / 1k` videos | [Open Actor](https://apify.com/furry_mead/youtube-transcript-extractor) |
+| `search_youtube_and_comments` | `APIFY_TOKEN` | Keyword video discovery + paginated viewer comments, likes & reply counts (no API key) | `https://furry-mead--youtube-search-comments-scraper.apify.actor/mcp` | `$1.50 / 1k` videos · `$0.50 / 1k` comments | [Open Actor](https://apify.com/furry_mead/youtube-search-comments-scraper) |
 
-Full creator catalog: **[apify.com/furry_mead](https://apify.com/furry_mead)**
+Full creator catalog & pre-configured Actor Tasks: **[apify.com/furry_mead](https://apify.com/furry_mead)**
 
 ---
 
@@ -33,6 +35,7 @@ Full creator catalog: **[apify.com/furry_mead](https://apify.com/furry_mead)**
 git clone https://github.com/ggjkb22/web-data-mcp-n8n-templates.git
 cd web-data-mcp-n8n-templates
 npm install
+# Start immediately (extract_webpage_markdown works with zero token; set APIFY_TOKEN for all 10 tools)
 APIFY_TOKEN=YOUR_APIFY_API_TOKEN npm start
 ```
 
@@ -67,7 +70,7 @@ This server also exposes:
 
 No local install required — connect Claude Desktop, Cursor, Windsurf, or n8n directly over HTTPS with a free API token from [Apify Console → Integrations](https://console.apify.com/settings/integrations):
 
-**Single Unified URL (all 9 tools):**
+**Single Unified URL (all 9 hosted Apify tools):**
 ```text
 https://mcp.apify.com/?tools=furry_mead/google-ads-transparency-scraper,furry_mead/youtube-transcript-extractor,furry_mead/apple-app-store-scraper,furry_mead/google-play-store-scraper,furry_mead/google-news-rss-scraper,furry_mead/shopify-store-products-scraper,furry_mead/website-contact-email-scraper,furry_mead/youtube-search-comments-scraper,furry_mead/google-autocomplete-scraper
 ```
@@ -127,10 +130,15 @@ curl -X POST \
 
 View this server on the [Glama MCP Server Registry](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates) where you can:
 
-- Browse all 9 exposed MCP tools, 2 workflow prompts, and resource catalog, and check the automated quality & security score.
-- Test the server directly in your browser before installing using [Glama MCP Inspector](https://glama.ai/mcp/inspector).
+- Browse all 10 exposed MCP tools, 2 workflow prompts, and resource catalog, and verify the automated quality & security score.
+- Test **`extract_webpage_markdown`** directly in your browser with **zero credentials** using [Glama MCP Inspector](https://glama.ai/mcp/inspector).
 
 ---
+
+## Security & Changelog
+
+- Security policy & SSRF controls: [`SECURITY.md`](./SECURITY.md)
+- Release history: [`CHANGELOG.md`](./CHANGELOG.md)
 
 ## License
 

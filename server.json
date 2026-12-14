@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.ggjkb22/web-data-mcp-server",
-  "description": "9 pure-HTTP web data extraction MCP tools: Google Ads Transparency, YouTube transcripts & comments, App Store & Google Play reviews NLP, Google News, Shopify catalogs, B2B website contacts, and Google Autocomplete SEO keywords.",
+  "description": "10 pure-HTTP web data extraction MCP tools: zero-credential Webpage-to-Markdown plus Google Ads Transparency, YouTube transcripts & comments, App Store & Google Play reviews NLP, Google News, Shopify catalogs, B2B website contacts, and Google Autocomplete SEO keywords.",
   "status": "active",
   "repository": {
     "url": "https://github.com/ggjkb22/web-data-mcp-n8n-templates",
     "source": "github"
   },
   "version_detail": {
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "remotes": [
     {
