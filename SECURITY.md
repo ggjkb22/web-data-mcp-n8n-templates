@@ -4,8 +4,9 @@
 
 | Version | Supported |
 | --- | --- |
+| `1.3.x` | Yes |
 | `1.2.x` | Yes |
-| `< 1.2.0` | Upgrade to `1.2.x` |
+| `< 1.2.0` | Upgrade to `1.3.x` |
 
 ## Built-in Security Controls
 

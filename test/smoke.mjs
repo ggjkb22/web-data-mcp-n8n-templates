@@ -19,6 +19,9 @@ for (const dir of ['n8n-templates', 'mcp-configs']) {
 }
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
 const serverJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'server.json'), 'utf8'));
+const lock = JSON.parse(fs.readFileSync(path.join(rootDir, 'package-lock.json'), 'utf8'));
+assert.equal(lock.version, pkg.version);
+assert.equal(lock.packages[''].version, pkg.version);
 assert.equal(pkg.license, 'MIT');
 assert.equal(serverJson.version_detail.version, pkg.version);
 

@@ -4,11 +4,31 @@ All notable changes to `web-data-mcp-server` are documented in this file.
 
 ## Unreleased
 
-- Added a contribution guide and issue and pull request templates. CI tests Node.js 20, 22 and 24 and verifies the MIT license in the Docker image.
-- Added Google News, Google Play and YouTube comment workflows. All nine templates now use n8n Header Auth credentials and request a per-run USD 0.05 limit. Webhook triggers require a separate inbound credential.
-- Fixed Shopify discount and price fields, then added comparisons between scheduled runs for price drops and stock changes.
-- Fixed App Store and Google Play sorting, preserved legacy inputs, aligned output descriptions and limits, and rejected blank targets and invalid dataset responses. Calls without targets no longer run examples.
-- Added offline MCP request and n8n workflow tests to the default test command.
+## [1.3.0] - 2026-12-24
+
+### New workflows
+
+All nine Apify-backed tools now have an [n8n workflow](./n8n-templates/). The local Markdown tool still runs without a token.
+
+- **Google News** builds a daily digest, removes duplicate articles and sorts the results by publication date.
+- **Google Play** groups low-rated reviews by complaint and ranks unanswered reviews by helpful votes.
+- **YouTube** finds audience questions in comments and links to the ten with the most replies.
+
+### Changes for existing users
+
+- **n8n credentials** — Select a Header Auth credential in each HTTP Request node. The four webhook triggers require a separate inbound credential. Each template requests a USD 0.05 limit per Actor run. Review this limit and the sample targets before publishing.
+- **Shopify** — Fixed the price and discount fields. The first nonempty scheduled run establishes a baseline. Later runs report price drops, restocks and new stockouts for products in both snapshots.
+- **MCP inputs** — Provide explicit targets. Missing or blank targets and inverted rating ranges now fail before an Actor request. Google Play accepts up to 30 apps per search and YouTube accepts up to 500 comments per video.
+- **Compatibility** — Fixed App Store and Google Play review sorting while retaining the legacy camel-case values. YouTube still accepts `videoUrlsForComments` and merges it with `videoUrls` up to 50 unique URLs.
+- **Responses** — Updated tool descriptions to match dataset fields. An empty array yields zero results. Malformed JSON and non-array responses return an MCP tool error.
+
+### Development
+
+- Added offline tests for Actor requests, workflow inputs, empty results and comparisons between Shopify snapshots.
+- CI covers Node.js 20, 22 and 24. The Docker image uses Node.js 24, runs as a non-root user and includes the MIT license.
+- Added a [contribution guide](./CONTRIBUTING.md) and GitHub issue and pull request templates.
+
+[Compare v1.2.0 and v1.3.0](https://github.com/ggjkb22/web-data-mcp-n8n-templates/compare/v1.2.0...v1.3.0)
 
 ## [1.2.0] - 2026-12-14
 

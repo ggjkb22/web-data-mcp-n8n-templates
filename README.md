@@ -1,5 +1,6 @@
 # Web Data MCP Server & n8n Workflows
 
+[![Latest release](https://img.shields.io/github/v/release/ggjkb22/web-data-mcp-n8n-templates)](https://github.com/ggjkb22/web-data-mcp-n8n-templates/releases/latest)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![CI](https://github.com/ggjkb22/web-data-mcp-n8n-templates/actions/workflows/ci.yml/badge.svg)](https://github.com/ggjkb22/web-data-mcp-n8n-templates/actions/workflows/ci.yml)
 [![ggjkb22/web-data-mcp-n8n-templates MCP server](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates/badges/score.svg)](https://glama.ai/mcp/servers/ggjkb22/web-data-mcp-n8n-templates)
@@ -102,6 +103,8 @@ Or connect any individual server directly (see [`mcp-configs/cursor-and-claude.j
 ---
 
 ## 9 ready-to-import n8n workflows
+
+[Download the v1.3.0 workflow ZIP](https://github.com/ggjkb22/web-data-mcp-n8n-templates/releases/download/v1.3.0/n8n-workflows-v1.3.0.zip) and extract it before importing an individual JSON file.
 
 Each workflow calls one Actor directly over HTTPS. The templates are free to import. Running an Actor can cost money, including when you test a workflow.
 
