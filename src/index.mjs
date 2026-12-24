@@ -106,35 +106,33 @@ function getApifyToken() {
   return token.length > 0 ? token : null;
 }
 
-function stripUndefined(obj) {
-  const out = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (v !== undefined) out[k] = v;
+function toolError(text) {
+  return { isError: true, content: [{ type: 'text', text }] };
+}
+
+function runReviewActor(slug, args) {
+  if (!args.appIdsOrUrls?.length && !args.searchTerms?.length) {
+    return toolError('Provide at least one appIdsOrUrls or searchTerms entry.');
   }
-  return out;
+  if (args.minRating != null && args.maxRating != null && args.minRating > args.maxRating) {
+    return toolError('maxRating must be at least minRating.');
+  }
+  const reviewSortBy = args.reviewSortBy === 'mostRelevant' ? 'relevant' : args.reviewSortBy.toLowerCase();
+  return runApifyActor(slug, { ...args, reviewSortBy });
 }
 
 async function runApifyActor(actorSlug, input, timeoutSecs = 90) {
   const token = getApifyToken();
   if (!token) {
-    return {
-      isError: true,
-      content: [
-        {
-          type: 'text',
-          text:
-            'Missing APIFY_TOKEN environment variable. Set APIFY_TOKEN (or APIFY_API_TOKEN) using a free Apify account ($5/month free platform credit included) from https://console.apify.com/settings/integrations — or use the zero-token tool extract_webpage_markdown right away, or connect directly to the hosted Standby Streamable HTTP endpoint at https://furry-mead--' +
-            actorSlug +
-            '.apify.actor/mcp.',
-        },
-      ],
-    };
+    return toolError(
+      'Missing APIFY_TOKEN. Set APIFY_TOKEN or APIFY_API_TOKEN from https://console.apify.com/settings/integrations ' +
+      'or use extract_webpage_markdown without a token.',
+    );
   }
 
-  const cleanInput = stripUndefined(input);
   const chargeCapParam =
-    typeof cleanInput.maxTotalChargeUsd === 'number' && Number.isFinite(cleanInput.maxTotalChargeUsd)
-      ? `&maxTotalChargeUsd=${encodeURIComponent(String(cleanInput.maxTotalChargeUsd))}`
+    typeof input.maxTotalChargeUsd === 'number' && Number.isFinite(input.maxTotalChargeUsd)
+      ? `&maxTotalChargeUsd=${encodeURIComponent(String(input.maxTotalChargeUsd))}`
       : '';
   const url = `${APIFY_API_BASE}/acts/${CREATOR}~${encodeURIComponent(actorSlug)}/run-sync-get-dataset-items?clean=true&format=json&timeout=${timeoutSecs}${chargeCapParam}`;
   const controller = new AbortController();
@@ -148,29 +146,22 @@ async function runApifyActor(actorSlug, input, timeoutSecs = 90) {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify(cleanInput),
+      body: JSON.stringify(input),
       signal: controller.signal,
     });
 
     const text = await res.text();
     if (!res.ok) {
-      return {
-        isError: true,
-        content: [
-          {
-            type: 'text',
-            text: `Apify Actor ${CREATOR}/${actorSlug} returned HTTP ${res.status}: ${text.slice(0, 500)}`,
-          },
-        ],
-      };
+      return toolError(`Apify Actor ${CREATOR}/${actorSlug} returned HTTP ${res.status}: ${text.slice(0, 500)}`);
     }
 
     let items;
     try {
       items = JSON.parse(text);
     } catch {
-      items = text;
+      return toolError('Apify returned invalid JSON for ' + actorSlug + '.');
     }
+    if (!Array.isArray(items)) return toolError('Expected an Apify dataset array for ' + actorSlug + '.');
 
     return {
       content: [
@@ -179,7 +170,7 @@ async function runApifyActor(actorSlug, input, timeoutSecs = 90) {
           text: JSON.stringify(
             {
               actor: `${CREATOR}/${actorSlug}`,
-              count: Array.isArray(items) ? items.length : 1,
+              count: items.length,
               items,
             },
             null,
@@ -189,15 +180,7 @@ async function runApifyActor(actorSlug, input, timeoutSecs = 90) {
       ],
     };
   } catch (err) {
-    return {
-      isError: true,
-      content: [
-        {
-          type: 'text',
-          text: `Failed calling ${CREATOR}/${actorSlug}: ${err instanceof Error ? err.message : String(err)}`,
-        },
-      ],
-    };
+    return toolError(`Failed calling ${CREATOR}/${actorSlug}: ${err instanceof Error ? err.message : String(err)}`);
   } finally {
     clearTimeout(timer);
   }
@@ -206,7 +189,7 @@ async function runApifyActor(actorSlug, input, timeoutSecs = 90) {
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
   destructiveHint: false,
-  idempotentHint: true,
+  idempotentHint: false,
   openWorldHint: true,
 };
 
@@ -245,7 +228,7 @@ server.tool(
       .default(true)
       .describe('Include deduplicated array of primary-content links ({ text, url }) alongside the Markdown body'),
   },
-  READ_ONLY_ANNOTATIONS,
+  { ...READ_ONLY_ANNOTATIONS, idempotentHint: true },
   async (args) => {
     try {
       const result = await extractWebpageMarkdown(args.url, {
@@ -280,7 +263,7 @@ server.tool(
   'Expand seed SEO keywords via real-time Google Web, YouTube, News & Shopping autocomplete with buyer-intent QUESTIONS and A-Z alphabet modifiers ($0.25/1k keywords; $0 on empty suggestions). Returns JSON: { actor, count, items: [{ seedKeyword, suggestion, modifier, source, country, language, rank, scrapedAt }] }.',
   {
     seedKeywords: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .min(1)
       .max(50)
       .describe('Seed keywords to expand (e.g., ["ai agent", "shopify seo"])'),
@@ -319,10 +302,10 @@ server.tool(
 // 3. Google News Real-Time Monitor ($0.40/1k)
 server.tool(
   'search_google_news',
-  'Fetch deduplicated real-time Google News headlines, publishers, summaries, and ISO timestamps across 50+ countries with 1h/1d/7d/30d recency windows ($0.40/1k articles; $0 on empty results). Returns JSON: { actor, count, items: [{ query, title, url, publisher, publisherUrl, publishedAt, summary, country, language, scrapedAt }] }.',
+  'Fetch deduplicated real-time Google News headlines, publishers, summaries, and ISO timestamps across 50+ countries with 1h/1d/7d/30d recency windows ($0.40/1k articles; $0 on empty results). Returns JSON: { actor, count, items: [{ query, headline, title, googleNewsUrl, publisher, publisherUrl, publishedAt, summary, country, language, scrapedAt }] }.',
   {
     queries: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .min(1)
       .max(50)
       .describe('Keywords, company names, or boolean queries (e.g., ["OpenAI OR Anthropic", "AI agents"])'),
@@ -357,10 +340,10 @@ server.tool(
 // 4. Shopify Store Products, Prices & Stock ($0.50/1k)
 server.tool(
   'scrape_shopify_store_products',
-  'Extract full Shopify product catalogs, SKU variants, min/max prices, discount percentages, tags, and live stock availability from any public Shopify storefront ($0.50/1k products; $0 charged on non-Shopify domains). Returns JSON: { actor, count, items: [{ storeOrigin, productId, handle, title, vendor, productType, url, minPrice, maxPrice, compareAtPrice, discountPct, inStock, variantCount, variants, images, tags, scrapedAt }] }.',
+  'Extract full Shopify product catalogs, SKU variants, min/max prices, discount percentages, tags, and live stock availability from any public Shopify storefront ($0.50/1k products; $0 charged on non-Shopify domains). Returns JSON: { actor, count, items: [{ storeDomain, productId, handle, title, vendor, productType, productUrl, priceMin, priceMax, compareAtPriceMax, discountPct, inStock, totalVariantCount, variants, primaryImageUrl, tags, scrapedAt }] }.',
   {
     storeUrls: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .min(1)
       .max(50)
       .describe('Public Shopify store URLs or domains (e.g., ["https://www.allbirds.com"])'),
@@ -389,10 +372,10 @@ server.tool(
 // 5. B2B Website Contact, Email & Tech Stack Enricher ($0.80/1k)
 server.tool(
   'extract_website_contacts',
-  'Enrich B2B company websites with verified business emails (including Cloudflare data-cfemail decoding), phone numbers, LinkedIn/X/social profiles, contact form URLs, and 33+ detected tech stack signals ($0.80/1k domains; $0 when no contacts or signals found). Supply urls, bulkDomainsText, or both. Returns JSON: { actor, count, items: [{ domain, startUrl, primaryEmail, emails, phones, socialLinks, contactPageUrls, techStack, pagesVisited, scrapedAt }] }.',
+  'Enrich B2B company websites with public business emails (including Cloudflare data-cfemail decoding), phone numbers, LinkedIn/X/social profiles, contact form URLs, and 33+ detected tech stack signals ($0.80/1k domains; reachable domains can return metadata without an email). Supply urls, bulkDomainsText, or both. Returns JSON: { actor, count, items: [{ domain, startUrl, companyName, primaryEmail, emails, phones, linkedin, twitterX, contactFormUrl, techStack, pagesCrawled, scrapedAt }] }.',
   {
     urls: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(200)
       .optional()
       .describe('Company domains or URLs (e.g., ["https://apify.com", "https://www.shopify.com"]). Provide urls and/or bulkDomainsText.'),
@@ -411,29 +394,25 @@ server.tool(
   },
   READ_ONLY_ANNOTATIONS,
   async (args) => {
-    const hasUrls = Array.isArray(args.urls) && args.urls.length > 0;
-    const hasBulk = typeof args.bulkDomainsText === 'string' && args.bulkDomainsText.trim().length > 0;
-    return runApifyActor('website-contact-email-scraper', {
-      urls: hasUrls ? args.urls : hasBulk ? [] : ['https://apify.com'],
-      bulkDomainsText: args.bulkDomainsText,
-      maxPagesPerDomain: args.maxPagesPerDomain,
-      maxTotalChargeUsd: args.maxTotalChargeUsd,
-    });
+    if (!args.urls?.length && !/[^\s,;]/.test(args.bulkDomainsText ?? '')) {
+      return toolError('Provide urls or bulkDomainsText.');
+    }
+    return runApifyActor('website-contact-email-scraper', { ...args, urls: args.urls ?? [] });
   },
 );
 
 // 6. Google Ads Transparency Center Scraper ($2.00/1k ads)
 server.tool(
   'search_google_ads_by_domain',
-  'Extract active Google Search, Display, and YouTube ad creatives, ad copy, advertiser legal names, and landing pages from Google Ads Transparency Center ($2.00/1k ads; +$3.00/1k when enrichDetails=true; $0 on advertisers with no ads). Supply domains, advertiserNames, and/or advertiserIds (AR...). Returns JSON: { actor, count, items: [{ creativeId, advertiserId, advertiserName, domain, format, adText, landingPageUrl, imageUrl, youtubeVideoUrl, region, firstShownAt, lastShownAt, scrapedAt }] }.',
+  'Extract active Google Search, Display, and YouTube ad creatives, ad copy, advertiser legal names, and landing pages from Google Ads Transparency Center ($2.00/1k ads; +$3.00/1k when enrichDetails=true; $0 on advertisers with no ads). Supply domains, advertiserNames, and/or advertiserIds (AR...). Returns JSON: { actor, count, items: [{ creativeId, advertiserId, advertiserName, domain, format, landingPageUrl, transparencyUrl, previewImageUrl, enrichedDetails, targetRegion, firstShownAt, lastShownAt, scrapedAt }] }.',
   {
     domains: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(50)
       .optional()
       .describe('Advertiser domains (e.g., ["shopify.com"]). Optional if advertiserNames or advertiserIds are provided.'),
     advertiserNames: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(50)
       .optional()
       .describe('Optional brand or legal advertiser names to resolve in Ads Transparency Center'),
@@ -467,19 +446,10 @@ server.tool(
   },
   READ_ONLY_ANNOTATIONS,
   async (args) => {
-    const hasDomains = Array.isArray(args.domains) && args.domains.length > 0;
-    const hasNames = Array.isArray(args.advertiserNames) && args.advertiserNames.length > 0;
-    const hasIds = Array.isArray(args.advertiserIds) && args.advertiserIds.length > 0;
-    return runApifyActor('google-ads-transparency-scraper', {
-      domains: hasDomains ? args.domains : hasNames || hasIds ? [] : ['shopify.com'],
-      advertiserNames: hasNames ? args.advertiserNames : undefined,
-      advertiserIds: hasIds ? args.advertiserIds : undefined,
-      region: args.region,
-      adFormat: args.adFormat,
-      maxAdsPerTarget: args.maxAdsPerTarget,
-      enrichDetails: args.enrichDetails,
-      maxTotalChargeUsd: args.maxTotalChargeUsd,
-    });
+    if (!args.domains?.length && !args.advertiserNames?.length && !args.advertiserIds?.length) {
+      return toolError('Provide domains, advertiserNames or advertiserIds.');
+    }
+    return runApifyActor('google-ads-transparency-scraper', { ...args, domains: args.domains ?? [] });
   },
 );
 
@@ -489,7 +459,7 @@ server.tool(
   'Extract clean multilingual spoken transcripts and millisecond-accurate timestamps from YouTube videos and Shorts (<15 KB/video; $2.50/1k videos; $0 charged on private or captionless videos). Returns JSON: { actor, count, items: [{ videoId, videoUrl, isShortsInput, title, channelName, durationSeconds, viewCount, languageCode, languageName, isAutoGenerated, availableLanguages, segmentCount, wordCount, fullText, segments, scrapedAt }] }.',
   {
     videoUrls: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .min(1)
       .max(100)
       .describe('YouTube watch URLs, Shorts URLs, youtu.be links, or 11-character video IDs'),
@@ -522,15 +492,15 @@ server.tool(
 // 8. Apple App Store & Reviews Pain-Point NLP ($0.50/1k reviews)
 server.tool(
   'search_app_store_and_reviews',
-  'Search Apple App Store iOS apps and extract 1–5 star customer reviews enriched with sentiment polarity and 10 product pain-point NLP tags ($0.50/1k reviews; $0 on empty results). Supply appIdsOrUrls, searchTerms, or both. Returns JSON: { actor, count, items: [{ recordType, appId, appName, developer, rating, reviewId, author, title, text, sentiment, painPoints, version, publishedAt, scrapedAt }] }.',
+  'Search Apple App Store iOS apps and extract 1–5 star customer reviews enriched with sentiment polarity and 10 product pain-point NLP tags ($0.50/1k reviews; $0 on empty results). Use appIdsOrUrls to fetch reviews. Keyword searches via searchTerms return app metadata only. Returns JSON: { actor, count, items: [{ recordType, appId, name?, developer?, rating?, reviewId?, author?, title?, content?, sentiment?, painPointTags?, appVersion?, updatedAt?, scrapedAt }] }.',
   {
     appIdsOrUrls: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(50)
       .optional()
       .describe('Apple App Store URLs or numeric App IDs (e.g., ["389801252"]). Optional if searchTerms is provided.'),
     searchTerms: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(25)
       .optional()
       .describe('Optional App Store ASO keyword searches (e.g., ["ai note taker"])'),
@@ -558,9 +528,9 @@ server.tool(
       .default(25)
       .describe('Maximum reviews to extract per app (1–2000, default 25)'),
     reviewSortBy: z
-      .enum(['mostRecent', 'mostHelpful'])
-      .default('mostRecent')
-      .describe('Review sort order: mostRecent or mostHelpful'),
+      .enum(['mostrecent', 'mosthelpful', 'mostRecent', 'mostHelpful'])
+      .default('mostrecent')
+      .describe('Review sort order: mostrecent or mosthelpful (legacy camel case accepted)'),
     minRating: z
       .number()
       .int()
@@ -582,21 +552,21 @@ server.tool(
     maxTotalChargeUsd: MAX_CHARGE_USD_FIELD,
   },
   READ_ONLY_ANNOTATIONS,
-  async (args) => runApifyActor('apple-app-store-scraper', args),
+  async (args) => runReviewActor('apple-app-store-scraper', args),
 );
 
 // 9. Google Play Store & Reviews Pain-Point NLP ($0.50/1k reviews)
 server.tool(
   'scrape_google_play_and_reviews',
-  'Extract Google Play Android app metadata, install counts, ASO search results, and paginated customer reviews enriched with sentiment polarity and 10 pain-point NLP tags ($0.50/1k reviews; $0 on empty results). Supply appIdsOrUrls, searchTerms, or both. Returns JSON: { actor, count, items: [{ recordType, appId, title, developer, installs, rating, reviewId, author, score, text, sentiment, painPoints, thumbsUpCount, publishedAt, scrapedAt }] }.',
+  'Extract Google Play Android app metadata, install counts, ASO search results, and paginated customer reviews enriched with sentiment polarity and 10 pain-point NLP tags ($0.50/1k reviews; $0 on empty results). Use appIdsOrUrls to fetch reviews. Keyword searches via searchTerms return app metadata only. Returns JSON: { actor, count, items: [{ recordType, appId, title?, developer?, installs?, rating, reviewId?, author?, content?, sentiment?, painPointTags?, thumbsUpCount?, updatedAt?, scrapedAt }] }.',
   {
     appIdsOrUrls: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(50)
       .optional()
       .describe('Google Play URLs or Android package IDs (e.g., ["com.instagram.android"]). Optional if searchTerms is provided.'),
     searchTerms: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(25)
       .optional()
       .describe('Optional Android ASO search keywords'),
@@ -619,9 +589,9 @@ server.tool(
       .number()
       .int()
       .min(1)
-      .max(50)
+      .max(30)
       .default(5)
-      .describe('Maximum apps to inspect per search term (1–50, default 5)'),
+      .describe('Maximum apps to inspect per search term (1–30, default 5)'),
     maxReviewsPerApp: z
       .number()
       .int()
@@ -630,9 +600,9 @@ server.tool(
       .default(25)
       .describe('Maximum reviews per app (1–2000, default 25)'),
     reviewSortBy: z
-      .enum(['newest', 'mostRelevant'])
+      .enum(['newest', 'relevant', 'mostRelevant'])
       .default('newest')
-      .describe('Review sort order: newest or mostRelevant'),
+      .describe('Review sort order: newest or relevant (legacy mostRelevant accepted)'),
     minRating: z
       .number()
       .int()
@@ -654,26 +624,26 @@ server.tool(
     maxTotalChargeUsd: MAX_CHARGE_USD_FIELD,
   },
   READ_ONLY_ANNOTATIONS,
-  async (args) => runApifyActor('google-play-store-scraper', args),
+  async (args) => runReviewActor('google-play-store-scraper', args),
 );
 
 // 10. YouTube Search & Comments Scraper ($1.50/1k videos, $0.50/1k comments)
 server.tool(
   'search_youtube_and_comments',
-  'Search YouTube videos by keyword and/or extract paginated viewer comments, like counts, and reply counts without YouTube Data API quotas ($1.50/1k videos, $0.50/1k comments; $0 on empty results). Supply searchQueries, videoUrls, or both. Returns JSON: { actor, count, items: [{ recordType, videoId, videoUrl, title?, channelName, viewCountText?, publishedTimeText?, commentId?, text?, likeCountText?, replyCount?, scrapedAt }] }.',
+  'Search YouTube videos by keyword and/or extract paginated viewer comments, like counts, and reply counts without YouTube Data API quotas ($1.50/1k videos, $0.50/1k comments; $0 on empty results). Use searchQueries for video discovery and videoUrls to fetch comments. Returns JSON: { actor, count, items: [{ recordType, videoId, videoUrl, title?, channelName, viewCountText?, publishedTimeText?, commentId?, text?, likeCountText?, replyCount?, scrapedAt }] }.',
   {
     searchQueries: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(25)
       .optional()
       .describe('YouTube search keywords (e.g., ["ai agents tutorial"]). Optional if videoUrls is provided.'),
     videoUrls: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(50)
       .optional()
       .describe('YouTube watch URLs, Shorts URLs, or 11-character video IDs to extract viewer comments from'),
     videoUrlsForComments: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1))
       .max(50)
       .optional()
       .describe('Deprecated alias for videoUrls; automatically merged into videoUrls for backward compatibility'),
@@ -688,9 +658,9 @@ server.tool(
       .number()
       .int()
       .min(1)
-      .max(1000)
+      .max(500)
       .default(20)
-      .describe('Maximum viewer comments to extract per video URL (1–1000, default 20)'),
+      .describe('Maximum viewer comments to extract per video URL (1–500, default 20)'),
     country: z
       .string()
       .regex(/^[A-Za-z]{2}$/, 'Must be a 2-letter ISO country code')
@@ -706,20 +676,11 @@ server.tool(
   },
   READ_ONLY_ANNOTATIONS,
   async (args) => {
-    const mergedVideoUrls = Array.from(
-      new Set([...(args.videoUrls ?? []), ...(args.videoUrlsForComments ?? [])]),
-    );
-    const hasQueries = Array.isArray(args.searchQueries) && args.searchQueries.length > 0;
-    const hasVideos = mergedVideoUrls.length > 0;
-    return runApifyActor('youtube-search-comments-scraper', {
-      searchQueries: hasQueries ? args.searchQueries : hasVideos ? [] : ['AI agents tutorial'],
-      videoUrls: mergedVideoUrls,
-      maxVideosPerQuery: args.maxVideosPerQuery,
-      maxCommentsPerVideo: args.maxCommentsPerVideo,
-      country: args.country,
-      language: args.language,
-      maxTotalChargeUsd: args.maxTotalChargeUsd,
-    });
+    const { videoUrlsForComments = [], videoUrls = [], searchQueries = [], ...options } = args;
+    const merged = [...new Set([...videoUrls, ...videoUrlsForComments])];
+    if (!searchQueries.length && !merged.length) return toolError('Provide searchQueries or videoUrls.');
+    if (merged.length > 50) return toolError('Provide at most 50 unique video URLs across both fields.');
+    return runApifyActor('youtube-search-comments-scraper', { ...options, searchQueries, videoUrls: merged });
   },
 );
 
@@ -753,7 +714,7 @@ server.prompt(
 
 server.prompt(
   'b2b-lead-enrichment-workflow',
-  'Enrich target B2B domains with verified contact emails, social profiles, tech stack signals, and recent company news.',
+  'Enrich target B2B domains with public contact emails, social profiles, tech stack signals, and recent company news.',
   {
     domains: z.string().describe('Comma-separated list of company domains (e.g., apify.com, shopify.com)'),
   },

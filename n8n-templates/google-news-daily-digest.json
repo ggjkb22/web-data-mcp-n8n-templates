@@ -1,0 +1,65 @@
+{
+  "name": "Daily Google News Brand Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily 9 AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/furry_mead~google-news-rss-scraper/run-sync-get-dataset-items?clean=true&format=json&maxTotalChargeUsd=0.05",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"queries\": [\n    \"Shopify\",\n    \"ecommerce\"\n  ],\n  \"timeWindow\": \"1d\",\n  \"country\": \"US\",\n  \"maxArticlesPerQuery\": 20\n}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "fetch-google-news-rss-scraper",
+      "name": "Fetch Google News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const articles = [];\nconst seen = new Set();\nfor (const { json: row } of $input.all()) {\n  const key = row.guid || row.googleNewsUrl;\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n  articles.push({\n    query: row.query, headline: row.headline || row.title, publisher: row.publisher,\n    url: row.googleNewsUrl, publishedAt: row.publishedAt, summary: row.summary\n  });\n}\narticles.sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));\nreturn [{ json: { count: articles.length, articles } }];"
+      },
+      "id": "summarize-google-news-rss-scraper",
+      "name": "Deduplicate and Sort Headlines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Daily 9 AM Trigger": {
+      "main": [[{ "node": "Fetch Google News", "type": "main", "index": 0 }]]
+    },
+    "Fetch Google News": {
+      "main": [[{ "node": "Deduplicate and Sort Headlines", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

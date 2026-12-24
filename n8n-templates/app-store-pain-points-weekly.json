@@ -8,7 +8,9 @@
             {
               "field": "weeks",
               "weeksInterval": 1,
-              "triggerAtDay": [1],
+              "triggerAtDay": [
+                1
+              ],
               "triggerAtHour": 10
             }
           ]
@@ -23,32 +25,22 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/furry_mead~apple-app-store-scraper/run-sync-get-dataset-items",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_API_TOKEN"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "url": "https://api.apify.com/v2/acts/furry_mead~apple-app-store-scraper/run-sync-get-dataset-items?clean=true&format=json&maxTotalChargeUsd=0.05",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "{\n  \"appIdsOrUrls\": [\"389801252\"],\n  \"country\": \"us\",\n  \"includeReviews\": true,\n  \"maxReviewsPerApp\": 50,\n  \"maxRating\": 3,\n  \"onlyWithPainPoints\": true\n}",
         "options": {
           "timeout": 120000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "fetch-reviews",
       "name": "Fetch App Store Pain-Point Reviews",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [480, 300],
+      "alwaysOutputData": true
     },
     {
       "parameters": {

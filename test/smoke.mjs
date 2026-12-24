@@ -19,8 +19,8 @@ for (const dir of ['n8n-templates', 'mcp-configs']) {
 }
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
 const serverJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'server.json'), 'utf8'));
-assert.equal(pkg.version, '1.2.0');
-assert.equal(serverJson.version_detail.version, '1.2.0');
+assert.equal(pkg.license, 'MIT');
+assert.equal(serverJson.version_detail.version, pkg.version);
 
 // 2. Unit-test offline HTML -> Markdown conversion (including generics inside <code> & fenced <pre><code>)
 const sampleHtml = `<!doctype html>
@@ -120,10 +120,10 @@ try {
   const init = await request('initialize', {
     protocolVersion: '2024-11-05',
     capabilities: {},
-    clientInfo: { name: 'smoke-test', version: '1.2.0' },
+    clientInfo: { name: 'smoke-test', version: pkg.version },
   });
   assert.equal(init.result.serverInfo.name, 'web-data-mcp-server');
-  assert.equal(init.result.serverInfo.version, '1.2.0');
+  assert.equal(init.result.serverInfo.version, pkg.version);
 
   notify('notifications/initialized');
 
@@ -153,7 +153,15 @@ try {
 
   const catalogRes = await request('resources/read', { uri: 'webdata://catalog/endpoints' });
   const catalogData = JSON.parse(catalogRes.result.contents[0].text);
-  assert.equal(catalogData.tools.length, 10);
+  assert.equal(catalogData.version, pkg.version);
+  assert.deepEqual(catalogData.tools.map(t => t.tool).sort(), tools.map(t => t.name).sort());
+  const remote = catalogData.tools.filter(t => t.actor);
+  const config = JSON.parse(fs.readFileSync(path.join(rootDir, 'mcp-configs/cursor-and-claude.json'), 'utf8'));
+  assert.deepEqual(Object.values(config.mcpServers).map(c => c.url).sort(), remote.map(t => t.remoteMcpUrl).sort());
+  const actorList = remote.map(t => t.actor).sort();
+  for (const url of [catalogData.unifiedRemoteMcpUrl, serverJson.remotes[0].url]) {
+    assert.deepEqual(new URL(url).searchParams.get('tools').split(',').sort(), actorList);
+  }
 
   // Apify tool without APIFY_TOKEN returns graceful guidance
   const unauthCall = await request('tools/call', {
@@ -180,7 +188,7 @@ try {
   }
 
   console.log(
-    `[OK] web-data-mcp-server v1.2.0 smoke passed: ${tools.length} tools, ${promptsRes.result.prompts.length} prompts, ${resourcesRes.result.resources.length} resource, HTML->Markdown generics, and 5/5 SSRF blocks verified.`,
+    `[OK] web-data-mcp-server v${pkg.version} smoke passed: ${tools.length} tools, ${promptsRes.result.prompts.length} prompts, ${resourcesRes.result.resources.length} resource, HTML->Markdown generics, and 5/5 SSRF blocks verified.`,
   );
 } finally {
   child.kill('SIGTERM');

@@ -6,7 +6,8 @@
         "httpMethod": "POST",
         "path": "youtube-transcript-summary",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "webhook-trigger",
       "name": "Webhook (POST videoUrl)",
@@ -16,47 +17,50 @@
     },
     {
       "parameters": {
+        "jsCode": "const value = $input.first().json.body?.videoUrl;\nif (typeof value !== 'string' || !value.trim()) throw new Error('Provide a videoUrl string.');\nreturn [{ json: { videoUrls: [value.trim()], preferredLanguage: \"en\", fallbackToAnyLanguage: true, includeSegments: false } }];"
+      },
+      "id": "validate-input",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/furry_mead~youtube-transcript-extractor/run-sync-get-dataset-items",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_API_TOKEN"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "url": "https://api.apify.com/v2/acts/furry_mead~youtube-transcript-extractor/run-sync-get-dataset-items?clean=true&format=json&maxTotalChargeUsd=0.05",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"videoUrls\": [\"{{ $json.body.videoUrl || 'https://www.youtube.com/watch?v=jNQXAC9IVRw' }}\"],\n  \"preferredLanguage\": \"en\",\n  \"fallbackToAnyLanguage\": true,\n  \"includeSegments\": false\n}",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {
           "timeout": 120000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "extract-transcript",
       "name": "Extract YouTube Transcript",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [720, 300],
+      "alwaysOutputData": true
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst text = item.fullText || '';\nreturn [{ json: { videoId: item.videoId, title: item.title, channelName: item.channelName, languageCode: item.languageCode, wordCount: item.wordCount || text.split(/\\s+/).filter(Boolean).length, llmPrompt: `Summarize the key takeaways and action items from \"${item.title}\":\\n\\n${text.slice(0, 12000)}` } }];"
+        "jsCode": "const item = $input.first().json;\nif (!item.fullText) return [{ json: { wordCount: 0, llmPrompt: null } }];\nconst text = item.fullText;\nreturn [{ json: { videoId: item.videoId, title: item.title, channelName: item.channelName, languageCode: item.languageCode, wordCount: item.wordCount || text.split(/\\s+/).filter(Boolean).length, llmPrompt: `Summarize the key takeaways and action items from \"${item.title}\":\\n\\n${text.slice(0, 12000)}` } }];"
       },
       "id": "prepare-llm-prompt",
       "name": "Prepare LLM Prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 300]
+      "position": [960, 300]
     }
   ],
   "connections": {
     "Webhook (POST videoUrl)": {
+      "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]]
+    },
+    "Validate Input": {
       "main": [[{ "node": "Extract YouTube Transcript", "type": "main", "index": 0 }]]
     },
     "Extract YouTube Transcript": {

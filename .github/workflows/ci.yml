@@ -10,24 +10,35 @@ permissions:
   contents: read
 
 jobs:
-  test-and-docker:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Audit high/critical vulnerabilities
+        if: matrix.node == 24
         run: npm audit --audit-level=high
 
-      - name: Run MCP protocol, schema & SSRF smoke tests
+      - name: Run MCP, Actor request and n8n workflow tests
         run: npm test
 
-      - name: Verify Docker image build
-        run: docker build -t web-data-mcp-server:ci .
+      - name: Build Docker image and check the bundled license
+        if: matrix.node == 24
+        run: |
+          docker build -t web-data-mcp-server:ci .
+          docker run --rm --entrypoint cat web-data-mcp-server:ci /app/LICENSE | cmp LICENSE -

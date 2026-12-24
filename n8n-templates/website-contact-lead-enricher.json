@@ -6,7 +6,8 @@
         "httpMethod": "POST",
         "path": "enrich-company-domains",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "webhook-domains",
       "name": "Webhook (POST urls)",
@@ -16,47 +17,50 @@
     },
     {
       "parameters": {
+        "jsCode": "const value = $input.first().json.body?.urls;\nif (!Array.isArray(value) || !value.length || value.length > 50 || value.some(s => typeof s !== 'string' || !s.trim())) {\n  throw new Error('Provide urls as an array of 1 to 50 non-empty strings.');\n}\nreturn [{ json: { urls: [...new Set(value.map(s => s.trim()))], maxPagesPerDomain: 3 } }];"
+      },
+      "id": "validate-input",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/furry_mead~website-contact-email-scraper/run-sync-get-dataset-items",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_API_TOKEN"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "url": "https://api.apify.com/v2/acts/furry_mead~website-contact-email-scraper/run-sync-get-dataset-items?clean=true&format=json&maxTotalChargeUsd=0.05",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"urls\": {{ JSON.stringify($json.body?.urls || ['https://apify.com', 'https://www.shopify.com']) }},\n  \"maxPagesPerDomain\": 3\n}",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {
           "timeout": 120000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "enrich-domains",
       "name": "Extract Emails, Socials & Tech Stack",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [720, 300],
+      "alwaysOutputData": true
     },
     {
       "parameters": {
-        "jsCode": "const leads = $input.all().map(i => i.json).map(d => ({\n  domain: d.domain,\n  companyName: d.companyName || d.title,\n  primaryEmail: d.primaryEmail,\n  allEmails: d.emails || [],\n  linkedin: d.linkedin,\n  twitterX: d.twitterX,\n  techStack: d.techStack || [],\n  hasContactForm: d.hasContactForm\n}));\nreturn [{ json: { count: leads.length, leads } }];"
+        "jsCode": "const leads = $input.all().map(i => i.json).filter(d => d.domain).map(d => ({\n  domain: d.domain,\n  companyName: d.companyName || d.title,\n  primaryEmail: d.primaryEmail,\n  allEmails: d.emails || [],\n  linkedin: d.linkedin,\n  twitterX: d.twitterX,\n  techStack: d.techStack || [],\n  hasContactForm: d.hasContactForm\n}));\nreturn [{ json: { count: leads.length, leads } }];"
       },
       "id": "normalize-crm-leads",
       "name": "Format CRM Lead Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 300]
+      "position": [960, 300]
     }
   ],
   "connections": {
     "Webhook (POST urls)": {
+      "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]]
+    },
+    "Validate Input": {
       "main": [[{ "node": "Extract Emails, Socials & Tech Stack", "type": "main", "index": 0 }]]
     },
     "Extract Emails, Socials & Tech Stack": {

@@ -1,0 +1,68 @@
+{
+  "name": "Weekly Google Play Review Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "weekly-trigger",
+      "name": "Weekly Monday Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/furry_mead~google-play-store-scraper/run-sync-get-dataset-items?clean=true&format=json&maxTotalChargeUsd=0.05",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"appIdsOrUrls\": [\n    \"com.instagram.android\"\n  ],\n  \"country\": \"US\",\n  \"language\": \"en\",\n  \"includeReviews\": true,\n  \"maxReviewsPerApp\": 50,\n  \"reviewSortBy\": \"newest\",\n  \"maxRating\": 3,\n  \"onlyWithPainPoints\": true\n}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "fetch-google-play-store-scraper",
+      "name": "Fetch Google Play Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const reviews = $input.all().map(i => i.json).filter(r => r.recordType === 'review');\nconst unanswered = reviews.filter(r => !r.developerReplyText);\nconst tags = new Map();\nfor (const r of reviews) {\n  for (const tag of r.painPointTags || []) tags.set(tag, (tags.get(tag) || 0) + 1);\n}\nconst topPainPoints = [...tags].sort((a, b) => b[1] - a[1]);\nconst priorityReviews = unanswered.sort((a, b) => b.thumbsUpCount - a.thumbsUpCount).slice(0, 10).map(r => ({\n  appId: r.appId, reviewId: r.reviewId, rating: r.rating, content: r.content,\n  votes: r.thumbsUpCount, tags: r.painPointTags, version: r.appVersion\n}));\nreturn [{ json: { totalPainReviews: reviews.length, unansweredCount: unanswered.length, topPainPoints, priorityReviews } }];"
+      },
+      "id": "summarize-google-play-store-scraper",
+      "name": "Rank Unanswered Complaints",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday Trigger": {
+      "main": [[{ "node": "Fetch Google Play Reviews", "type": "main", "index": 0 }]]
+    },
+    "Fetch Google Play Reviews": {
+      "main": [[{ "node": "Rank Unanswered Complaints", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

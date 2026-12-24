@@ -1,0 +1,74 @@
+{
+  "name": "YouTube Audience Questions",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "youtube-comment-questions",
+        "responseMode": "lastNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook (POST videoUrl)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const value = $input.first().json.body?.videoUrl;\nif (typeof value !== 'string' || !value.trim()) throw new Error('Provide a videoUrl string.');\nreturn [{ json: { videoUrls: [value.trim()], maxCommentsPerVideo: 50, searchQueries: [] } }];"
+      },
+      "id": "validate-input",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/furry_mead~youtube-search-comments-scraper/run-sync-get-dataset-items?clean=true&format=json&maxTotalChargeUsd=0.05",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "fetch-youtube-search-comments-scraper",
+      "name": "Fetch YouTube Comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 300],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const comments = $input.all().map(i => i.json).filter(r => r.recordType === 'comment' && r.text);\nconst questions = comments.filter(r => /[?？]/.test(r.text));\nconst topQuestions = questions.sort((a, b) => b.replyCount - a.replyCount).slice(0, 10).map(r => ({\n  videoId: r.videoId, commentId: r.commentId, question: r.text, replyCount: r.replyCount,\n  url: 'https://www.youtube.com/watch?v=' + encodeURIComponent(r.videoId) + '&lc=' + encodeURIComponent(r.commentId)\n}));\nreturn [{ json: { commentCount: comments.length, questionCount: questions.length, topQuestions } }];"
+      },
+      "id": "summarize-youtube-search-comments-scraper",
+      "name": "Rank Audience Questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (POST videoUrl)": {
+      "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]]
+    },
+    "Validate Input": {
+      "main": [[{ "node": "Fetch YouTube Comments", "type": "main", "index": 0 }]]
+    },
+    "Fetch YouTube Comments": {
+      "main": [[{ "node": "Rank Audience Questions", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

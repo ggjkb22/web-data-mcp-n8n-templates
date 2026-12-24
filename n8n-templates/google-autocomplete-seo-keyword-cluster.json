@@ -6,7 +6,8 @@
         "httpMethod": "POST",
         "path": "seo-keyword-cluster",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "webhook-seeds",
       "name": "Webhook (POST seedKeywords)",
@@ -16,47 +17,50 @@
     },
     {
       "parameters": {
+        "jsCode": "const value = $input.first().json.body?.seedKeywords;\nif (!Array.isArray(value) || !value.length || value.length > 50 || value.some(s => typeof s !== 'string' || !s.trim())) {\n  throw new Error('Provide seedKeywords as an array of 1 to 50 non-empty strings.');\n}\nreturn [{ json: { seedKeywords: [...new Set(value.map(s => s.trim()))], source: \"web\", expansionMode: \"QUESTIONS\", country: \"US\", language: \"en\", maxSuggestionsPerSeed: 50 } }];"
+      },
+      "id": "validate-input",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/furry_mead~google-autocomplete-scraper/run-sync-get-dataset-items",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_API_TOKEN"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "url": "https://api.apify.com/v2/acts/furry_mead~google-autocomplete-scraper/run-sync-get-dataset-items?clean=true&format=json&maxTotalChargeUsd=0.05",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"seedKeywords\": {{ JSON.stringify($json.body?.seedKeywords || ['ai agent', 'n8n automation']) }},\n  \"source\": \"web\",\n  \"expansionMode\": \"QUESTIONS\",\n  \"country\": \"US\",\n  \"language\": \"en\",\n  \"maxSuggestionsPerSeed\": 50\n}",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {
           "timeout": 90000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "expand-autocomplete",
       "name": "Expand Long-Tail Keywords",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [720, 300],
+      "alwaysOutputData": true
     },
     {
       "parameters": {
-        "jsCode": "const rows = $input.all().map(i => i.json);\nconst grouped = {};\nfor (const r of rows) {\n  const mod = r.modifier || 'direct';\n  if (!grouped[mod]) grouped[mod] = [];\n  grouped[mod].push(r.suggestion);\n}\nreturn [{ json: { totalKeywords: rows.length, clusters: grouped } }];"
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.suggestion);\nconst grouped = Object.create(null);\nfor (const r of rows) {\n  const mod = r.modifier || 'direct';\n  if (!grouped[mod]) grouped[mod] = [];\n  grouped[mod].push(r.suggestion);\n}\nreturn [{ json: { totalKeywords: rows.length, clusters: grouped } }];"
       },
       "id": "cluster-by-modifier",
       "name": "Group by Buyer Intent Modifier",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 300]
+      "position": [960, 300]
     }
   ],
   "connections": {
     "Webhook (POST seedKeywords)": {
+      "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]]
+    },
+    "Validate Input": {
       "main": [[{ "node": "Expand Long-Tail Keywords", "type": "main", "index": 0 }]]
     },
     "Expand Long-Tail Keywords": {
