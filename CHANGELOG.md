@@ -4,6 +4,8 @@ All notable changes to `web-data-mcp-server` are documented in this file.
 
 ## Unreleased
 
+- Fixed `extract_webpage_markdown` to keep the truncation marker within `maxChars` and avoid splitting UTF-16 surrogate pairs. HTML, plain text and Markdown now use the same limit. No client changes are required.
+
 ## [1.3.0] - 2026-12-24
 
 ### New workflows

@@ -222,7 +222,7 @@ server.tool(
       .min(500)
       .max(100_000)
       .default(30_000)
-      .describe('Maximum Markdown length in characters before truncation (500–100000, default 30000)'),
+      .describe('Maximum returned Markdown length in UTF-16 code units, including the truncation marker (500–100000, default 30000)'),
     includeLinks: z
       .boolean()
       .default(true)

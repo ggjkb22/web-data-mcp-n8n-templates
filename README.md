@@ -11,6 +11,8 @@ Turn web pages into Markdown locally or use nine [DataForge Labs Actors](https:/
 
 **Try it without a token.** Call `extract_webpage_markdown` with `{"url":"https://example.org"}`. The other nine tools require an Apify token and explicit targets. Set `maxTotalChargeUsd` to limit a run. Check each Actor’s current pricing before running it, including start and metadata charges.
 
+For `extract_webpage_markdown`, set `maxChars` to limit the returned `markdown` field (500–100,000, default 30,000). The limit and `charCount` use UTF-16 code units and include the truncation marker. Check `truncated` to see whether content was cut.
+
 ---
 
 ## Available Web Data Tools (10 Live Tools)

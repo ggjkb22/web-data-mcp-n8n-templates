@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertPublicHttpUrl, convertHtmlToMarkdown, isBlockedIp } from '../src/webpage-markdown.mjs';
+import { assertPublicHttpUrl, convertHtmlToMarkdown, extractWebpageMarkdown, isBlockedIp } from '../src/webpage-markdown.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -56,6 +56,32 @@ assert.ok(
 );
 assert.ok(!converted.markdown.includes('never-leak'), 'Script contents must be stripped');
 assert.ok(converted.links.some((l) => l.url === 'https://docs.example.com/api'));
+
+// maxChars covers the entire returned Markdown, including the truncation marker.
+const marker = '\n\n…[truncated]';
+const limit = 500;
+const prefix = 'a'.repeat(limit - marker.length);
+const originalFetch = globalThis.fetch;
+try {
+  for (const type of ['text/html', 'text/plain', 'text/markdown']) {
+    for (const [text, expected] of [
+      ['a'.repeat(limit), 'a'.repeat(limit)],
+      ['a'.repeat(limit + 1), prefix + marker],
+      [prefix.slice(1) + '😀' + 'x'.repeat(limit), prefix.slice(1) + marker],
+      [prefix.slice(2) + '😀' + 'x'.repeat(limit), prefix.slice(2) + '😀' + marker],
+    ]) {
+      const body = type === 'text/html' ? '<p>' + text + '</p>' : text;
+      globalThis.fetch = async () => new Response(body, { headers: { 'content-type': type } });
+      const result = await extractWebpageMarkdown('https://93.184.216.34/', { maxChars: limit });
+      assert.equal(result.truncated, text.length > limit, type);
+      assert.equal(result.charCount, expected.length, type);
+      assert.equal(result.markdown, expected, type);
+      assert.equal(result.wordCount, result.truncated ? 2 : 1, type);
+    }
+  }
+} finally {
+  globalThis.fetch = originalFetch;
+}
 
 // 3. Unit-test SSRF IP blocklist directly
 for (const badIp of ['127.0.0.1', '10.0.0.1', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '198.18.0.1', '::1', 'fe80::1', 'fc00::1', '::ffff:127.0.0.1', '::ffff:7f00:1']) {

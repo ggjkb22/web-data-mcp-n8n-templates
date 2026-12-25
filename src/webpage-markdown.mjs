@@ -183,8 +183,27 @@ function safeResolveHref(rawHref, baseUrl) {
   }
 }
 
+const TRUNCATION_MARKER = '\n\n…[truncated]';
+
+function markdownFields(text, maxChars) {
+  const limit = Math.max(500, Math.min(100_000, maxChars ?? 30_000));
+  const truncated = text.length > limit;
+  let markdown = text;
+  if (truncated) {
+    // A UTF-16 slice can leave the first half of a surrogate pair at the boundary.
+    const prefix = text.slice(0, limit - TRUNCATION_MARKER.length).replace(/[\uD800-\uDBFF]$/, '');
+    markdown = prefix.trimEnd() + TRUNCATION_MARKER;
+  }
+  const trimmed = markdown.trim();
+  return {
+    wordCount: trimmed ? trimmed.split(/\s+/).length : 0,
+    charCount: markdown.length,
+    truncated,
+    markdown,
+  };
+}
+
 export function convertHtmlToMarkdown(html, baseUrl, options = {}) {
-  const maxChars = Math.max(500, Math.min(100_000, Number(options.maxChars ?? 30_000)));
   const includeLinks = options.includeLinks !== false;
   const raw = String(html || '');
 
@@ -312,22 +331,12 @@ export function convertHtmlToMarkdown(html, baseUrl, options = {}) {
     markdown = `# ${title}\n\n${markdown}`.trim();
   }
 
-  const truncated = markdown.length > maxChars;
-  if (truncated) {
-    markdown = `${markdown.slice(0, maxChars).trimEnd()}\n\n…[truncated]`;
-  }
-
-  const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
-
   return {
     title,
     description,
     canonicalUrl,
     language,
-    wordCount: words,
-    charCount: markdown.length,
-    truncated,
-    markdown,
+    ...markdownFields(markdown, options.maxChars),
     ...(includeLinks ? { links } : {}),
   };
 }
@@ -395,10 +404,6 @@ export async function extractWebpageMarkdown(rawUrl, options = {}) {
   const bodyText = Buffer.concat(chunks, totalBytes).toString('utf8');
 
   if (contentType.includes('text/plain') || contentType.includes('text/markdown')) {
-    const maxChars = Math.max(500, Math.min(100_000, Number(options.maxChars ?? 30_000)));
-    const trimmed = bodyText.trim();
-    const truncated = trimmed.length > maxChars;
-    const markdown = truncated ? `${trimmed.slice(0, maxChars).trimEnd()}\n\n…[truncated]` : trimmed;
     return {
       url: String(rawUrl),
       finalUrl: currentUrl.href,
@@ -408,10 +413,7 @@ export async function extractWebpageMarkdown(rawUrl, options = {}) {
       description: null,
       canonicalUrl: null,
       language: null,
-      wordCount: markdown ? markdown.split(/\s+/).length : 0,
-      charCount: markdown.length,
-      truncated,
-      markdown,
+      ...markdownFields(bodyText.trim(), options.maxChars),
       ...(options.includeLinks !== false ? { links: [] } : {}),
     };
   }
