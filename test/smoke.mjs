@@ -79,6 +79,36 @@ try {
       assert.equal(result.wordCount, result.truncated ? 2 : 1, type);
     }
   }
+
+  // JSON strings can contain markup, entities and significant whitespace.
+  const data = {
+    sample: "<title>Not a page title</title><a href='/demo'>A &amp; B</a>",
+    type: 'Map<K, V>',
+    text: 'keep  both spaces',
+  };
+  const json = JSON.stringify(data, null, 2);
+  for (const type of ['Application/JSON; charset=UTF-8', 'application/ld+json', 'application/vnd.api+json', 'text/json']) {
+    globalThis.fetch = async () => new Response(json, { headers: { 'content-type': type } });
+    const result = await extractWebpageMarkdown('https://93.184.216.34/');
+    assert.equal(result.markdown, json, type);
+    assert.deepEqual(JSON.parse(result.markdown), data);
+    assert.equal(result.contentType, type.toLowerCase());
+    assert.equal(result.title, '');
+    assert.deepEqual(result.links, []);
+  }
+
+  const longJson = JSON.stringify({ value: 'x'.repeat(limit) });
+  globalThis.fetch = async () => new Response(longJson, { headers: { 'content-type': 'application/json' } });
+  const clipped = await extractWebpageMarkdown('https://93.184.216.34/', { maxChars: limit, includeLinks: false });
+  assert.equal(clipped.truncated, true);
+  assert.equal(clipped.markdown, longJson.slice(0, prefix.length) + marker);
+  assert.ok(!('links' in clipped));
+
+  // Only the media type, not a parameter value, determines how to handle the body.
+  globalThis.fetch = async () => new Response('<p>A &amp; B</p>', {
+    headers: { 'content-type': 'text/html; profile="text/plain"' },
+  });
+  assert.equal((await extractWebpageMarkdown('https://93.184.216.34/')).markdown, 'A & B');
 } finally {
   globalThis.fetch = originalFetch;
 }

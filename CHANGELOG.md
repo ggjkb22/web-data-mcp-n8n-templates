@@ -4,6 +4,7 @@ All notable changes to `web-data-mcp-server` are documented in this file.
 
 ## Unreleased
 
+- Fixed `extract_webpage_markdown` so HTML-like strings, entities and repeated spaces in JSON survive extraction. JSON media types including `application/*+json` return text in the existing `markdown` field without generating page titles or links. No input changes are needed. Check `truncated` before parsing.
 - Fixed `extract_webpage_markdown` to keep the truncation marker within `maxChars` and avoid splitting UTF-16 surrogate pairs. HTML, plain text and Markdown now use the same limit. No client changes are required.
 
 ## [1.3.0] - 2026-12-24

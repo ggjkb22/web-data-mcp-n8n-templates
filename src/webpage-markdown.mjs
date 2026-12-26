@@ -377,8 +377,10 @@ export async function extractWebpageMarkdown(rawUrl, options = {}) {
   }
 
   const contentType = (response.headers.get('content-type') || 'text/html').toLowerCase();
-  if (!/(?:text\/|application\/(?:xhtml\+xml|xml|json))/.test(contentType)) {
-    throw new Error(`Unsupported content-type "${contentType}" (only HTML/text/Markdown/JSON supported)`);
+  const mediaType = contentType.split(';', 1)[0].trim();
+  const isJson = /^(?:application|text)\/(?:json|[^\s/]+\+json)$/.test(mediaType);
+  if (!isJson && !/^(?:text\/|application\/(?:xhtml\+xml|xml|json))/.test(mediaType)) {
+    throw new Error(`Unsupported content-type "${contentType}" (only HTML/text/XML/JSON supported)`);
   }
 
   const contentLength = Number(response.headers.get('content-length') || 0);
@@ -403,7 +405,7 @@ export async function extractWebpageMarkdown(rawUrl, options = {}) {
   }
   const bodyText = Buffer.concat(chunks, totalBytes).toString('utf8');
 
-  if (contentType.includes('text/plain') || contentType.includes('text/markdown')) {
+  if (isJson || mediaType === 'text/plain' || mediaType === 'text/markdown') {
     return {
       url: String(rawUrl),
       finalUrl: currentUrl.href,

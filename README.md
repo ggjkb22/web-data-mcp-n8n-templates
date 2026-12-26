@@ -13,6 +13,8 @@ Turn web pages into Markdown locally or use nine [DataForge Labs Actors](https:/
 
 For `extract_webpage_markdown`, set `maxChars` to limit the returned `markdown` field (500–100,000, default 30,000). The limit and `charCount` use UTF-16 code units and include the truncation marker. Check `truncated` to see whether content was cut.
 
+For JSON responses (including `application/ld+json` and `application/vnd.api+json`), `markdown` contains the JSON text. The tool leaves markup inside strings untouched. Check that `truncated` is false before parsing the result as JSON.
+
 ---
 
 ## Available Web Data Tools (10 Live Tools)
