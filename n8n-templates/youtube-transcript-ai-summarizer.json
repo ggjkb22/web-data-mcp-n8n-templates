@@ -47,7 +47,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nif (!item.fullText) return [{ json: { wordCount: 0, llmPrompt: null } }];\nconst text = item.fullText;\nreturn [{ json: { videoId: item.videoId, title: item.title, channelName: item.channelName, languageCode: item.languageCode, wordCount: item.wordCount || text.split(/\\s+/).filter(Boolean).length, llmPrompt: `Summarize the key takeaways and action items from \"${item.title}\":\\n\\n${text.slice(0, 12000)}` } }];"
+        "jsCode": "const item = $input.first().json;\nconst text = typeof item.fullText === 'string' ? item.fullText.trim() : '';\nif (!text) return [{ json: { wordCount: 0, llmPrompt: null, truncated: false } }];\n\nconst limit = 12000;\nconst truncated = text.length > limit;\nconst excerpt = text.slice(0, limit).replace(/[\\uD800-\\uDBFF]$/, '');\nconst title = typeof item.title === 'string' ? item.title.trim() : '';\nconst source = truncated ? 'this transcript excerpt' : 'this transcript';\nconst label = title ? ` of \"${title}\"` : '';\nreturn [{ json: {\n  videoId: item.videoId, title: item.title, channelName: item.channelName, languageCode: item.languageCode,\n  wordCount: item.wordCount || text.split(/\\s+/).length,\n  truncated,\n  llmPrompt: `Summarize the key takeaways and action items from ${source}${label}:\\n\\n${excerpt}`\n} }];"
       },
       "id": "prepare-llm-prompt",
       "name": "Prepare LLM Prompt",

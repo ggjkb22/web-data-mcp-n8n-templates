@@ -104,8 +104,31 @@ const questions = workflows.get('youtube-search-comments-scraper')([
 assert.equal(questions.commentCount, 3);
 assert.equal(questions.questionCount, 2);
 assert.match(questions.topQuestions[0].url, /lc=b$/);
-assert.equal(workflows.get('youtube-transcript-extractor')([{}]).llmPrompt, null);
-assert.equal(workflows.get('youtube-transcript-extractor')([{ fullText: 'hello there' }]).wordCount, 2);
+const transcript = workflows.get('youtube-transcript-extractor');
+for (const row of [{}, { fullText: '  \n ' }, { fullText: null }]) {
+  const empty = transcript([row]);
+  assert.equal(empty.llmPrompt, null);
+  assert.equal(empty.wordCount, 0);
+  assert.equal(empty.truncated, false);
+}
+const untitled = transcript([{ fullText: 'hello there' }]);
+assert.equal(untitled.wordCount, 2);
+assert.doesNotMatch(untitled.llmPrompt, /undefined|null/);
+assert.ok(untitled.llmPrompt.endsWith('hello there'));
+const exactText = 'x'.repeat(11998) + '😀';
+const exact = transcript([{ fullText: exactText, title: 'Demo' }]);
+assert.equal(exact.truncated, false);
+assert.ok(exact.llmPrompt.includes('"Demo"'));
+assert.ok(exact.llmPrompt.endsWith(exactText));
+const excerpt = transcript([{ fullText: 'x'.repeat(11999) + '😀 more', wordCount: 42, videoId: 'v' }]);
+assert.equal(excerpt.truncated, true);
+assert.equal(excerpt.wordCount, 42);
+assert.equal(excerpt.videoId, 'v');
+assert.match(excerpt.llmPrompt, /excerpt/i);
+assert.equal(excerpt.llmPrompt.split('\n\n').at(-1), 'x'.repeat(11999));
+const over = transcript([{ fullText: exactText + '!' }]);
+assert.equal(over.truncated, true);
+assert.ok(over.llmPrompt.endsWith(exactText));
 assert.equal(workflows.get('website-contact-email-scraper')([{ domain: 'example.org' }]).count, 1);
 assert.equal(workflows.get('google-ads-transparency-scraper')([{ creativeId: 'ad' }]).count, 1);
 assert.deepEqual(workflows.get('google-autocomplete-scraper')([{ suggestion: 'n8n' }]).clusters.direct, ['n8n']);

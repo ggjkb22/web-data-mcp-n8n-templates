@@ -137,7 +137,7 @@ Send a JSON POST to the URL shown on the Webhook node. Use the test URL while li
 |---|---|---|
 | [SEO keyword clusters](./n8n-templates/google-autocomplete-seo-keyword-cluster.json) | `{"seedKeywords":["workflow automation"]}` | Suggestions grouped by modifier |
 | [Business contacts](./n8n-templates/website-contact-lead-enricher.json) | `{"urls":["https://example.org"]}` | Company contact details and technology signals |
-| [YouTube transcript](./n8n-templates/youtube-transcript-ai-summarizer.json) | `{"videoUrl":"https://youtu.be/jNQXAC9IVRw"}` | A prompt containing the first 12,000 transcript characters, or `llmPrompt: null` when unavailable |
+| [YouTube transcript](./n8n-templates/youtube-transcript-ai-summarizer.json) | `{"videoUrl":"https://youtu.be/jNQXAC9IVRw"}` | A summary prompt with `truncated` set to true for an excerpt, or `llmPrompt: null` for a missing or blank transcript |
 | [YouTube audience questions](./n8n-templates/youtube-comment-questions.json) | `{"videoUrl":"https://youtu.be/jNQXAC9IVRw"}` | Up to ten comments containing `?` or `？`, ranked by reply count with links |
 
 ```bash
@@ -146,6 +146,8 @@ curl "$N8N_WEBHOOK_URL" \
   -H "Content-Type: application/json" \
   -d '{"seedKeywords":["workflow automation"]}'
 ```
+
+The YouTube transcript workflow limits the transcript in the prompt to 12,000 UTF-16 code units. If `truncated` is true, the prompt identifies the text as an excerpt. The `wordCount` field still describes the full transcript. For this update, use the individual JSON linked above. The v1.3.0 ZIP contains the earlier workflow.
 
 The keyword and contact webhooks accept 1–50 nonblank strings. Both YouTube webhooks accept a single video URL or ID. Missing targets stop the workflow before the Actor request.
 
