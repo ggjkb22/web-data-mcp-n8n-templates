@@ -121,11 +121,13 @@ Each workflow calls one Actor directly over HTTPS. The templates are free to imp
 
 | Workflow | Schedule | Output |
 |---|---|---|
-| [Google News](./n8n-templates/google-news-daily-digest.json) | Daily at 09:00 | Last day's articles by query, deduplicated and sorted newest first |
+| [Google News](./n8n-templates/google-news-daily-digest.json) | Daily at 09:00 | Latest version of each article from the last day, with all matching queries |
 | [Shopify prices and stock](./n8n-templates/shopify-competitor-price-stock-monitor.json) | Daily at 09:00 | Current discounts and stock levels, price drops, restocks and new stockouts |
 | [Google Ads](./n8n-templates/google-ads-competitor-monitor.json) | Daily at 09:00 | Ad formats, advertisers and creative links |
 | [App Store pain points](./n8n-templates/app-store-pain-points-weekly.json) | Monday at 10:00 | Ranked complaint tags and examples from 1–3 star reviews |
 | [Google Play triage](./n8n-templates/google-play-review-triage.json) | Monday at 10:00 | Complaint tags and unanswered reviews ranked by helpful votes |
+
+Google News groups rows that share a GUID or Google News URL and sorts articles newest first. Each article keeps the first matching `query` and lists all distinct matches in `matchedQueries`. To upgrade from the v1.3.0 ZIP, copy the **Deduplicate and Sort Headlines** code from the [current template](./n8n-templates/google-news-daily-digest.json) into the existing node.
 
 Shopify compares the product's minimum price and stock status by store domain and product ID. The first nonempty scheduled run establishes a baseline. Subsequent comparisons cover products present in both snapshots. Empty results preserve the last snapshot. [n8n stores workflow static data](https://docs.n8n.io/code/cookbook/builtin/get-workflow-static-data/) after successful published executions. Manual tests can show current deals but do not save a baseline.
 

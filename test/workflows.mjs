@@ -89,6 +89,32 @@ const article = { guid: 'a', headline: 'News', googleNewsUrl: 'https://news.goog
 const news = workflows.get('google-news-rss-scraper')([article, article, { guid: 'b', publishedAt: '2026-01-01' }]);
 assert.equal(news.count, 2);
 assert.equal(news.articles[1].url, article.googleNewsUrl);
+const digest = workflows.get('google-news-rss-scraper');
+const url = 'https://news.example.org/story';
+const old = { googleNewsUrl: url, query: 'shop', publisher: 'Example', headline: 'Original', publishedAt: '2026-12-25' };
+const latest = { guid: 'story', query: 'checkout', title: 'Latest', publishedAt: '2026-12-27' };
+const bridge = { ...old, guid: 'story', query: 'commerce', publishedAt: '2026-12-26' };
+for (const rows of [[old, latest, bridge], [bridge, latest, old], [latest, old, bridge]]) {
+  const result = digest([...rows, { ...bridge, guid: 'other-id', publishedAt: 'invalid' }]);
+  assert.equal(result.count, 1, 'A shared GUID or URL should join article versions across queries');
+  const [story] = result.articles;
+  assert.equal(story.headline, 'Latest');
+  assert.equal(story.publishedAt, latest.publishedAt);
+  assert.equal(story.url, url);
+  assert.equal(story.publisher, 'Example');
+  assert.equal(story.query, rows[0].query);
+  assert.deepEqual(story.matchedQueries.slice().sort(), ['checkout', 'commerce', 'shop']);
+}
+const distinct = digest([
+  { guid: 'only-guid', title: 'News', publishedAt: 'invalid' },
+  { googleNewsUrl: 'only-guid', title: 'News', publishedAt: '2026-01-01' },
+  { guid: '   ', googleNewsUrl: '' },
+]);
+assert.equal(distinct.count, 2);
+assert.equal(distinct.articles[0].url, 'only-guid');
+assert.deepEqual(distinct.articles[0].matchedQueries, []);
+assert.deepEqual(digest([{}]), { count: 0, articles: [] });
+
 const review = { recordType: 'review', content: 'Slow', painPointTags: ['speed'], thumbsUpCount: 3 };
 const reviews = [{ recordType: 'app' }, review, { ...review, developerReplyText: 'Fixed' }];
 const play = workflows.get('google-play-store-scraper')(reviews);
