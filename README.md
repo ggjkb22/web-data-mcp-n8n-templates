@@ -13,6 +13,8 @@ Turn web pages into Markdown locally or use nine [DataForge Labs Actors](https:/
 
 For `extract_webpage_markdown`, set `maxChars` to limit the returned `markdown` field (500–100,000, default 30,000). The limit and `charCount` use UTF-16 code units and include the truncation marker. Check `truncated` to see whether content was cut.
 
+HTML code blocks retain indentation and line breaks. Markdown fences expand to accommodate backticks inside code samples.
+
 For JSON responses (including `application/ld+json` and `application/vnd.api+json`), `markdown` contains the JSON text. The tool leaves markup inside strings untouched. Check that `truncated` is false before parsing the result as JSON.
 
 ---
@@ -108,7 +110,7 @@ Or connect any individual server directly (see [`mcp-configs/cursor-and-claude.j
 
 ## 9 ready-to-import n8n workflows
 
-[Download the v1.3.0 workflow ZIP](https://github.com/ggjkb22/web-data-mcp-n8n-templates/releases/download/v1.3.0/n8n-workflows-v1.3.0.zip) and extract it before importing an individual JSON file.
+[Download the v1.3.1 workflow ZIP](https://github.com/ggjkb22/web-data-mcp-n8n-templates/releases/download/v1.3.1/n8n-workflows-v1.3.1.zip) and extract it before importing an individual JSON file.
 
 Each workflow calls one Actor directly over HTTPS. The templates are free to import. Running an Actor can cost money, including when you test a workflow.
 
@@ -149,7 +151,7 @@ curl "$N8N_WEBHOOK_URL" \
   -d '{"seedKeywords":["workflow automation"]}'
 ```
 
-The YouTube transcript workflow limits the transcript in the prompt to 12,000 UTF-16 code units. If `truncated` is true, the prompt identifies the text as an excerpt. The `wordCount` field still describes the full transcript. For this update, use the individual JSON linked above. The v1.3.0 ZIP contains the earlier workflow.
+The YouTube transcript workflow limits the transcript in the prompt to 12,000 UTF-16 code units. If `truncated` is true, the prompt identifies the text as an excerpt. The `wordCount` field still describes the full transcript. To upgrade from v1.3.0, copy the **Prepare LLM Prompt** code from the [updated template](./n8n-templates/youtube-transcript-ai-summarizer.json) into the existing node.
 
 The keyword and contact webhooks accept 1–50 nonblank strings. Both YouTube webhooks accept a single video URL or ID. Missing targets stop the workflow before the Actor request.
 

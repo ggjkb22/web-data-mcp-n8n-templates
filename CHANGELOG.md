@@ -4,10 +4,21 @@ All notable changes to `web-data-mcp-server` are documented in this file.
 
 ## Unreleased
 
-- Fixed duplicate and stale headlines in the Google News digest when a story appears with different identifiers. The workflow keeps the newest dated version, preserves the first `query` and adds `matchedQueries`. To upgrade, replace the code in **Deduplicate and Sort Headlines** using the [updated template](./n8n-templates/google-news-daily-digest.json).
-- Fixed the YouTube transcript workflow to skip blank transcripts, omit missing titles from prompts and preserve Unicode at the length limit. The new `truncated` flag identifies excerpts. Existing webhook inputs still work. To upgrade an imported workflow, copy the updated **Prepare LLM Prompt** node code into your workflow.
+## [1.3.1] - 2026-12-29
+
+### Markdown and data extraction
+
+- Fixed lost indentation, collapsed spaces, nested backticks and literal placeholder text in code samples. No client changes are required.
+- The MCP server and the web request user agent now use the package version.
 - Fixed `extract_webpage_markdown` so HTML-like strings, entities and repeated spaces in JSON survive extraction. JSON media types including `application/*+json` return text in the existing `markdown` field without generating page titles or links. No input changes are needed. Check `truncated` before parsing.
 - Fixed `extract_webpage_markdown` to keep the truncation marker within `maxChars` and avoid splitting UTF-16 surrogate pairs. HTML, plain text and Markdown now use the same limit. No client changes are required.
+
+### Workflow updates
+
+- Fixed duplicate and stale headlines in the Google News digest when a story appears with different identifiers. The workflow keeps the newest dated version, preserves the first `query` and adds `matchedQueries`. To upgrade, replace the code in **Deduplicate and Sort Headlines** using the [updated template](./n8n-templates/google-news-daily-digest.json).
+- Fixed the YouTube transcript workflow to skip blank transcripts, omit missing titles from prompts and preserve Unicode at the length limit. The new `truncated` flag identifies excerpts. Existing webhook inputs still work. To upgrade an imported workflow, copy the updated **Prepare LLM Prompt** node code into your workflow.
+
+[Compare v1.3.0 and v1.3.1](https://github.com/ggjkb22/web-data-mcp-n8n-templates/compare/v1.3.0...v1.3.1)
 
 ## [1.3.0] - 2026-12-24
 

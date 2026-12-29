@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
+import { SERVER_VERSION } from './version.mjs';
 
 const MAX_REDIRECTS = 5;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MB hard safety ceiling
@@ -203,6 +205,16 @@ function markdownFields(text, maxChars) {
   };
 }
 
+function codeText(html) {
+  return decodeHtmlEntities(html.replace(/<br\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/\r\n?/g, '\n');
+}
+
+function backtickFence(code, minimum) {
+  let length = minimum;
+  for (const run of code.matchAll(/`+/g)) length = Math.max(length, run[0].length + 1);
+  return '`'.repeat(length);
+}
+
 export function convertHtmlToMarkdown(html, baseUrl, options = {}) {
   const includeLinks = options.includeLinks !== false;
   const raw = String(html || '');
@@ -258,28 +270,30 @@ export function convertHtmlToMarkdown(html, baseUrl, options = {}) {
     }
   }
 
-  // Protect fenced code blocks (<pre><code>...</code></pre>) and inline <code>...</code> with placeholders
+  // Private markers keep literal page text separate from stashed Markdown.
+  const prefix = '@@' + randomUUID() + ':';
   const placeholders = [];
   const stash = (replacement) => {
-    const token = `@@MCPMDTOKEN${placeholders.length}@@`;
+    const token = prefix + placeholders.length + '@@';
     placeholders.push(replacement);
     return token;
   };
 
-  working = working.replace(
-    /<pre\b[^>]*>\s*(?:<code\b([^>]*)>)?([\s\S]*?)(?:<\/code>)?\s*<\/pre>/gi,
-    (_m, attrs = '', inner = '') => {
-      const lang = String(attrs).match(/class\s*=\s*["'][^"']*(?:language-|lang-)([a-z0-9_+-]+)/i)?.[1] ?? '';
-      const code = decodeHtmlEntities(inner.replace(/<[^>]+>/g, '')).replace(/\r\n/g, '\n').trim();
-      return `\n\n${stash(`\`\`\`${lang}\n${code}\n\`\`\``)}\n\n`;
-    },
-  );
+  working = working.replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_m, inner) => {
+    const wrapped = inner.match(/^\s*<code\b([^>]*)>/i);
+    const lang = wrapped?.[1].match(/class\s*=\s*["'][^"']*(?:language-|lang-)([a-z0-9_+-]+)/i)?.[1] ?? '';
+    // Remove the initial HTML pre newline, keeping indentation and trailing spaces.
+    const code = codeText(inner.replace(/^\r?\n/, ''));
+    const fence = backtickFence(code, 3);
+    const newline = code.endsWith('\n') ? '' : '\n';
+    return `\n\n${stash(`${fence}${lang}\n${code}${newline}${fence}`)}\n\n`;
+  });
 
-  working = working.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_m, inner = '') => {
-    const code = decodeHtmlEntities(inner.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
-    if (!code) return '';
-    const fence = code.includes('`') ? '``' : '`';
-    const pad = code.startsWith('`') || code.endsWith('`') ? ' ' : '';
+  working = working.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_m, inner) => {
+    const code = codeText(inner).replace(/\n/g, ' ');
+    if (!code.trim()) return '';
+    const fence = backtickFence(code, 1);
+    const pad = code.startsWith('`') || code.endsWith('`') || (code.startsWith(' ') && code.endsWith(' ')) ? ' ' : '';
     return stash(`${fence}${pad}${code}${pad}${fence}`);
   });
 
@@ -325,7 +339,7 @@ export function convertHtmlToMarkdown(html, baseUrl, options = {}) {
     .trim();
 
   // Restore protected code blocks & inline code verbatim
-  markdown = markdown.replace(/@@MCPMDTOKEN(\d+)@@/g, (_m, idx) => placeholders[Number(idx)] ?? '');
+  markdown = markdown.replace(new RegExp(prefix + '([0-9]+)@@', 'g'), (_m, idx) => placeholders[Number(idx)]);
 
   if (title && !markdown.startsWith('# ')) {
     markdown = `# ${title}\n\n${markdown}`.trim();
@@ -351,7 +365,7 @@ export async function extractWebpageMarkdown(rawUrl, options = {}) {
       redirect: 'manual',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: {
-        'user-agent': 'DataForge-WebData-MCP/1.2 (+https://github.com/ggjkb22/web-data-mcp-n8n-templates)',
+        'user-agent': `DataForge-WebData-MCP/${SERVER_VERSION} (+https://github.com/ggjkb22/web-data-mcp-n8n-templates)`,
         accept: 'text/html,application/xhtml+xml,text/plain,text/markdown;q=0.9,*/*;q=0.5',
         'accept-language': 'en-US,en;q=0.9',
       },

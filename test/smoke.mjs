@@ -57,6 +57,24 @@ assert.ok(
 assert.ok(!converted.markdown.includes('never-leak'), 'Script contents must be stripped');
 assert.ok(converted.links.some((l) => l.url === 'https://docs.example.com/api'));
 
+// Code examples must survive indentation, literal delimiters and placeholder-like text.
+const render = html => convertHtmlToMarkdown(html, 'https://docs.example.com/').markdown;
+assert.equal(
+  render('<pre><code class="language-python">    print(42)\r\n    return True\n</code></pre>'),
+  '```python\n    print(42)\n    return True\n```',
+);
+assert.equal(render('<pre>\n\tfirst\n\tsecond  </pre>'), '```\n\tfirst\n\tsecond  \n```');
+assert.equal(render('<pre><code>  <span>first</span><br>  second</code></pre>'), '```\n  first\n  second\n```');
+assert.equal(render('<pre>  <code>first</code>\n  second</pre>'), '```\n  first\n  second\n```');
+const nested = 'Example\n```js\nconst x = 2;\n```\nEnd';
+assert.equal(render('<pre><code class="lang-md">' + nested + '</code></pre>'), '````md\n' + nested + '\n````');
+assert.equal(render('<code>a``b</code>'), '```a``b```');
+assert.equal(render('<code>`quoted`</code>'), '`` `quoted` ``');
+assert.equal(render('<code>key  value</code>'), '`key  value`');
+assert.equal(render('<code> a </code>'), '`  a  `');
+assert.equal(render('Literal @@MCPMDTOKEN0@@ and <code>actual</code>.'), 'Literal @@MCPMDTOKEN0@@ and `actual`.');
+assert.equal(render('@@MCPMDTOKEN999@@'), '@@MCPMDTOKEN999@@');
+
 // maxChars covers the entire returned Markdown, including the truncation marker.
 const marker = '\n\n…[truncated]';
 const limit = 500;
@@ -71,7 +89,10 @@ try {
       [prefix.slice(2) + '😀' + 'x'.repeat(limit), prefix.slice(2) + '😀' + marker],
     ]) {
       const body = type === 'text/html' ? '<p>' + text + '</p>' : text;
-      globalThis.fetch = async () => new Response(body, { headers: { 'content-type': type } });
+      globalThis.fetch = async (_url, options) => {
+        assert.ok(options.headers['user-agent'].startsWith('DataForge-WebData-MCP/' + pkg.version + ' '));
+        return new Response(body, { headers: { 'content-type': type } });
+      };
       const result = await extractWebpageMarkdown('https://93.184.216.34/', { maxChars: limit });
       assert.equal(result.truncated, text.length > limit, type);
       assert.equal(result.charCount, expected.length, type);

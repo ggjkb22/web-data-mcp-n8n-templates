@@ -3,8 +3,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { extractWebpageMarkdown } from './webpage-markdown.mjs';
+import { SERVER_VERSION } from './version.mjs';
 
-const SERVER_VERSION = '1.3.0';
 const APIFY_API_BASE = 'https://api.apify.com/v2';
 const CREATOR = 'furry_mead';
 
